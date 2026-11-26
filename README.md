@@ -71,15 +71,17 @@ image generator.
 ### Retrieval on THINGS-EEG2 and THINGS-MEG
 
 200-way retrieval, Top-1 / Top-5 (%), mean over participants. Chance is 0.5 / 2.5.
+"Within" trains and tests on the same participant; "LOSO" (leave one subject out)
+tests on a participant never seen in training.
 
-| Method | EEG within | EEG leave-one-subject-out | MEG within | MEG leave-one-subject-out |
+| Method | EEG within | EEG LOSO | MEG within | MEG LOSO |
 |---|---|---|---|---|
-| DMSA | 82.6 / 97.7 | 21.8 / 49.4 | 48.0 / 74.4 | 3.7 / 13.0 |
-| **BHA**, raw scores | **87.0 / 98.5** | **22.5 / 51.6** | **55.6 / 85.8** | 3.6 / 12.8 |
-| **BHA**, CSLS (k = 2) | **93.9 / 99.7** | **30.4 / 63.4** | **68.1 / 91.4** | 5.3 / 16.5 |
+| DMSA | 82.6&nbsp;/&nbsp;97.7 | 21.8&nbsp;/&nbsp;49.4 | 48.0&nbsp;/&nbsp;74.4 | 3.7&nbsp;/&nbsp;13.0 |
+| **BHA**, raw scores | **87.0&nbsp;/&nbsp;98.5** | **22.5&nbsp;/&nbsp;51.6** | **55.6&nbsp;/&nbsp;85.8** | 3.6&nbsp;/&nbsp;12.8 |
+| **BHA**, CSLS (k = 2) | **93.9&nbsp;/&nbsp;99.7** | **30.4&nbsp;/&nbsp;63.4** | **68.1&nbsp;/&nbsp;91.4** | 5.3&nbsp;/&nbsp;16.5 |
 
-DMSA is the strongest earlier method in the first three settings. On MEG
-leave-one-subject-out every method stays close to chance; the best earlier
+DMSA is the strongest earlier method in the first three settings. On MEG LOSO
+every method stays close to chance; the best earlier
 results are 5.4 Top-1 (MBP) and 15.9 Top-5 (LVBP). CSLS takes its neighbours from the test set,
 so it is transductive; raw scores are the primary comparison. The paper
 compares against nine methods.
