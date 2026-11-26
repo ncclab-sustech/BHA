@@ -290,6 +290,8 @@ def run_cell(job, gpu, args, spec, profile):
         'train_subjects', 'eval_subjects', 'init_stage1', 'init_projector', 'init_anchor',
         'init_grouped', 'fixed_epochs', 'absorb_validation', 'smoke_image_stride')}
     ported = 'bha.evaluation.audits.ported'
+    # An explicit data root also overrides the paths recorded in checkpoints.
+    located = ['--data-root', args.data_root] if args.data_root else []
 
     audit = 'bha.evaluation.audits.protocol'
     identity = ['--modality', spec.modality, '--protocol', protocol, '--subject', subject]
@@ -330,8 +332,14 @@ def run_cell(job, gpu, args, spec, profile):
     if args.dry_run:
         checkpoint, projector = stage1 / 'models/<run>/best.pth', stage1 / 'models/<run>/patch_proj.pth'
     else:
-        checkpoint = Path((stage1 / 'checkpoint_path.txt').read_text().strip())
-        projector = Path((stage1 / 'projector_path.txt').read_text().strip())
+        pointer = stage1 / 'checkpoint_path.txt'
+        if pointer.is_file() and Path(pointer.read_text().strip()).is_file():
+            checkpoint = Path(pointer.read_text().strip())
+            projector = Path((stage1 / 'projector_path.txt').read_text().strip())
+        else:
+            # e.g. a downloaded cell: the weights lie below stage1/models
+            checkpoint = single_file(stage1 / 'models', 'best.pth')
+            projector = checkpoint.with_name('patch_proj.pth')
 
     if args.recipe == 'two-stage':
         stage2 = cell / 'stage2'
@@ -352,7 +360,7 @@ def run_cell(job, gpu, args, spec, profile):
                     save_json(source / 'config.json',
                               loso_stage1_config(spec, paths, subject, seed, checkpoint, projector))
             steps.run('evaluate', module_command(
-                'bha.evaluation.retrieval.default', '--stage-dir', source, '--output', evaluation))
+                'bha.evaluation.retrieval.default', '--stage-dir', source, '--output', evaluation, *located))
     else:
         anchor, grouped = cell / 'three_stage/anchor', cell / 'three_stage/grouped'
         merge = 'bha.pipelines.nsd_mindeye2'
@@ -404,10 +412,15 @@ def run_cell(job, gpu, args, spec, profile):
                 steps.run(f'stage1_evaluate_{label}', stage1_evaluation_command(
                     spec, paths, subject, seed, checkpoint, projector,
                     cell / 'three_stage/evaluation/stage1' / label, csls_k))
+            # Replay of the grouped checkpoint (gated readout; raw and CSLS Top-1/Top-5).
+            steps.run('three_stage_evaluate', module_command(
+                'bha.evaluation.retrieval.default', '--stage-dir', grouped,
+                '--output', cell / 'three_stage/evaluation/grouped',
+                '--dataset', spec.name, '--variant', spec.variants[0], *located))
         elif 'evaluate' in selected:
             steps.run('three_stage_evaluate', module_command(
                 'bha.evaluation.retrieval.shared_readout', '--stage-dir', grouped,
-                '--output', cell / 'three_stage/evaluation'))
+                '--output', cell / 'three_stage/evaluation', *located))
     if not args.dry_run:
         save_json(cell / 'status.json', dict(status='completed', job=job['id'], gpu=gpu,
                                              recipe=args.recipe, stages=list(selected), steps=steps.records))

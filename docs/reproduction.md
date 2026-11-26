@@ -266,6 +266,18 @@ cached targets and checkpoints (seed 42):
   audits and the Stage-1 evaluation); `bha run-reconstruction` for both datasets
   (adapter training with one batch per stage, one generated image per evaluated
   subject).
+- **Released checkpoints** ([checkpoints.md](checkpoints.md)). A folder with the layout
+  and files of the checkpoint repository, evaluated with a data root at a path that
+  occurs in no checkpoint: THINGS-EEG2 within-subject and leave-one-subject-out (all
+  ten subjects, through the launcher; subject 1 also with `bha evaluate-retrieval`)
+  give the numbers above; NSD (joint model, and target subject 1 of the MindEye2
+  protocol) and TVSD (both animals) give the recorded tables, NSD also when the score
+  matrices are recomputed from the checkpoint. Reconstruction from the released
+  adapters: TVSD monkey N, full generation, reproduces the eight recorded metrics
+  exactly; THINGS-EEG2 subject 1, full generation, agrees with the recorded metrics to
+  within 0.003 (the predicted conditions are bit-identical to those from the original
+  checkpoint files with this code); NSD joint model, `predict` reproduces the recorded
+  adapter test metrics and one image per evaluated subject was generated.
 - **NSD and TVSD, preprocessing.** `bha prepare-tvsd zeroshot` on the existing source
   container reproduces the prepared recordings of both animals, the subset target tables
   and the image tree of the reported runs exactly. `bha prepare-nsd split` on the

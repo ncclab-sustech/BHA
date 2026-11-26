@@ -67,7 +67,9 @@ bha summarize reconstruction --root $BHA_OUTPUT_ROOT/runs/reconstruction/tvsd \
 
 A cell is `seed<S>/within/sub-0X`. `run-retrieval` uses the `three-stage` recipe (the
 default for this dataset): input audit, Stage 1, the anchor and grouped readout steps,
-freeze and configuration audits, and the Stage-1 test evaluation. The trainer writes the
+freeze and configuration audits, the Stage-1 test evaluation and a replay of the grouped
+checkpoint (`bha evaluate-retrieval --dataset tvsd`, output `three_stage/evaluation/grouped`).
+The trainer writes the
 test metrics of every readout to `three_stage/{anchor,grouped}/metrics_best_raw_top1.json`
 (raw, CSLS-2, CSLS-10); `summarize tvsd-retrieval` reports 100-way Top-1/Top-5 in both
 directions for `stage1_fused`, the shared readout, the full method (`grouped_gated`) and

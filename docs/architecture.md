@@ -19,7 +19,7 @@ that can be run with `python -m <module>` or through the `bha` command.
 | `bha/training/pretrain.py` | Stage 1: BrainViT and the fused visual target, trained jointly |
 | `bha/training/retrieval/trainer.py` | Stage-2 trainer for EEG and MEG (`--modality`) |
 | `bha/training/reconstruction/` | `semantic.py` and `spatial.py` (EEG adapters), `meg.py` (MEG adapters) |
-| `bha/evaluation/retrieval/` | `default.py` (protocol-aware evaluation), `shared_readout.py` (Stage-2 checkpoint replay), `score_metrics.py` (raw / CSLS Top-k), `metrics.py` (Stage-1 feature extraction and retrieval metrics), `nsd.py` (NSD 300-way / 1000-way image and brain retrieval) |
+| `bha/evaluation/retrieval/` | `default.py` (protocol-aware evaluation), `shared_readout.py` (Stage-2 checkpoint replay), `locate.py` (re-points the paths recorded in a checkpoint to this machine, see [checkpoints.md](checkpoints.md)), `score_metrics.py` (raw / CSLS Top-k), `metrics.py` (Stage-1 feature extraction and retrieval metrics), `nsd.py` (NSD 300-way / 1000-way image and brain retrieval) |
 | `bha/evaluation/audits/` | `protocol.py` (data and architecture checks), `joint_heads.py` (initialization, gradient, split and freeze audits of Stage 2), `stage_freeze.py` (three-stage freeze audit), `ported.py` (NSD / TVSD input and configuration audits) |
 | `bha/evaluation/reconstruction/` | The eight image metrics (`metrics.py`) and the directory evaluator |
 | `bha/reconstruction/` | Generation with frozen SDXL (`sdxl.py`, `generate_meg_brainvit_reconstruction.py`, `pipelines/sdxl.py`) and training-free guidance |
@@ -66,12 +66,12 @@ THINGS command lines are unchanged):
 | input | per-subject linear voxel tokenizer in front of BrainViT (`bha/data/nsd.py`, hooked in `brain_vit.py`) | 960 / 1,024 channels x 5 bins; chunked temporal stage (`tvsd_memory.py`, hooked in `atms.py` and `group_moe.py`) |
 | data module | `NSDDataset` (class = image, single-trial rows, fixed image holdout) | `MEGDataset` with the TVSD constants of `bha/data/tvsd.py` |
 | cells | one joint model (`joint8`), scored on four subjects | one model per animal |
-| recipe | `three-stage`; audits `bha.evaluation.audits.ported`; evaluation `bha.evaluation.retrieval.nsd` | `three-stage`; same audits; test metrics from the trainer plus the Stage-1 evaluation |
+| recipe | `three-stage`; audits `bha.evaluation.audits.ported`; evaluation `bha.evaluation.retrieval.nsd` | `three-stage`; same audits; test metrics from the trainer, the Stage-1 evaluation and a replay of the grouped checkpoint (`bha evaluate-retrieval --dataset tvsd`) |
 | variants (`--variant`) | `session`, `train-stats` | `zeroshot`, `official` |
 | reconstruction | MEG adapters, one set for all subjects, generation per evaluated subject | MEG adapters per animal |
 
-The two-stage recipe, the leave-one-subject-out protocol and the THINGS evaluators
-(`default.py`, `shared_readout.py`) are not defined for these datasets. Details:
+The two-stage recipe and the leave-one-subject-out protocol are not defined for these
+datasets; of the THINGS evaluators only the checkpoint replay is used (TVSD). Details:
 `docs/datasets/nsd.md`, `docs/datasets/tvsd.md`.
 
 ## Adding a dataset

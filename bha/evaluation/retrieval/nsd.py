@@ -16,10 +16,13 @@ Metrics (per subject, test query = mean of the 3 repetitions of a shared1000 ima
                      the same 30 draws (seeded) are used for every readout/subject.
   1000-way         : all 1000 shared images.
   raw cosine scores are primary; CSLS-2 (recomputed inside each N x N block) is secondary.
-Usage: python -m bha.evaluation.retrieval.nsd --run-root CELL --data DATA --features FEATURES
+Usage: python -m bha.evaluation.retrieval.nsd --run-root CELL [--data DATA --features FEATURES]
        [--subjects sub-01,...] [--output-dir DIR]
 CELL is a cell of `bha run-retrieval --dataset nsd` (stage1/, three_stage/anchor,
 three_stage/grouped); --stage1-dir / --anchor-dir / --grouped-dir name other layouts.
+DATA and FEATURES default to the NSD entry of the dataset registry below --data-root /
+BHA_DATA_ROOT.  A readout step whose score dump is missing is recomputed from its
+checkpoint (best_<selection>.pt) when that file is present, and left out otherwise.
 """
 from __future__ import annotations
 
@@ -72,8 +75,15 @@ def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[s
     from bha.models.encoders.atms import build_fusion_projector
     from bha.models.encoders.brain_vit import BrainViT
 
-    ckpt = Path((stage1_dir / "checkpoint_path.txt").read_text().strip())
-    proj = Path((stage1_dir / "projector_path.txt").read_text().strip())
+    pointer = stage1_dir / "checkpoint_path.txt"
+    ckpt = Path(pointer.read_text().strip()) if pointer.is_file() else None
+    if ckpt is None or not ckpt.is_file():
+        # e.g. a downloaded cell: the weights lie below <stage1>/models
+        found = sorted((stage1_dir / "models").rglob("best.pth"))
+        if len(found) != 1:
+            raise FileNotFoundError(f"Expected one best.pth below {stage1_dir / 'models'}")
+        ckpt = found[0]
+    proj = ckpt.with_name("patch_proj.pth")
     brain = BrainViT(num_channels=271, sequence_length=201, num_subjects=10, num_latents=1024,
                      num_queries=16, transformer_layers=1, electrode_position_encoding="learned_id",
                      readout_type="sensor_atms_canonical", temporal_position_encoding="dct_init",
@@ -105,11 +115,61 @@ def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[s
     return out
 
 
+def readout_scores(checkpoint: Path, subject: str, data: Path, features: Path, located,
+                   output: Path) -> dict:
+    """Score dump of one evaluated subject, recomputed from a readout checkpoint.
+
+    The recorded configuration supplies the architecture only; data, cached targets and
+    images are the ones given here.
+    """
+    import inspect
+    from torch.utils.data import DataLoader
+    from bha.evaluation.retrieval.loso import namespace_from_config
+    from bha.models.retrieval.group_moe import BrainViTLatentMoE
+    import bha.training.retrieval.trainer as trainer
+
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    config = dict(payload["config"])
+    config.update(
+        data_root=str(data), subject=subject, training_images=str(located.train_images),
+        test_images=str(located.test_images),
+        openclip_train=str(features / "OpenCLIP/ViT-H-14/ViT-H-14_features_train.pt"),
+        openclip_test=str(features / "OpenCLIP/ViT-H-14/ViT-H-14_features_test.pt"))
+    for name in config["experts"]:
+        if name != "openclip":
+            config[f"{name}_test"] = str(features / "vision_cls" / name / Path(config[f"{name}_test"]).name)
+    contract = config["input_contract"]
+    kwargs = {name: config[name] for name in inspect.signature(BrainViTLatentMoE.__init__).parameters
+              if name in config}
+    kwargs.update(expert_dims=config["experts"], use_visual_adapters=config["visual_adapters"],
+                  num_channels=contract["channels"], sequence_length=contract["time_samples"],
+                  train_visual_probability=0.0, within_subject_one_based_ids=False)
+    model = BrainViTLatentMoE(**kwargs)
+    model.load_state_dict(payload["model"], strict=True)
+    model.set_grouped_router_runtime(
+        temperature=float(payload["val"].get("router_temperature", config["router_temperature_end"])),
+        force_uniform=bool(payload["val"].get("router_force_uniform", 0)))
+    model.cuda().eval().requires_grad_(False)
+    runtime = namespace_from_config(config, "cuda:0", 0)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    runtime.nsd_score_dump = str(output)
+    targets = {name: trainer.load_tensor(Path(config[f"{name}_test"]), trainer.EXPERT_FILES[name])
+               for name in model.expert_names}
+    loader = DataLoader(trainer.make_dataset(runtime, train=False), batch_size=config["eval_batch_size"],
+                        shuffle=False, num_workers=0)
+    trainer.evaluate_test(model, loader, targets, runtime)
+    return torch.load(output, map_location="cpu", weights_only=False)
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run-root", type=Path, required=True)
-    p.add_argument("--data", type=Path, required=True)
-    p.add_argument("--features", type=Path, required=True)
+    p.add_argument("--data", type=Path, default=None,
+                   help="Staged NSD data; default: the registry location below the data root.")
+    p.add_argument("--features", type=Path, default=None,
+                   help="Folder holding OpenCLIP/ and vision_cls/; default: as --data.")
+    p.add_argument("--data-root", type=Path, default=None, help="Overrides BHA_DATA_ROOT.")
+    p.add_argument("--variant", default=None, help="session (default) | train-stats.")
     p.add_argument("--subjects", default="sub-01,sub-02,sub-05,sub-07")
     p.add_argument("--selection", default="raw_top1")
     p.add_argument("--draws", type=int, default=30)
@@ -122,6 +182,15 @@ def main() -> None:
     p.add_argument("--anchor-dir", type=Path, default=None, help="Default: <run root>/three_stage/anchor.")
     p.add_argument("--grouped-dir", type=Path, default=None, help="Default: <run root>/three_stage/grouped.")
     args = p.parse_args()
+    from bha.pipelines.datasets import get_dataset
+    spec = get_dataset("nsd").variant(args.variant)
+    located = spec.paths("within", spec.subjects[0], args.data_root)
+    args.data = args.data or located.data
+    args.features = args.features or located.openclip.parent.parent
+    for label, path in (("data", args.data), ("features", args.features)):
+        print(f"RESOLVED {label} = {path}", flush=True)
+        if not Path(path).is_dir():
+            raise FileNotFoundError(f"{path}: set BHA_DATA_ROOT or pass --data-root / --{label}")
     dataset_switch.apply_dataset("nsd", args.data)
     out_dir = args.output_dir or args.run_root
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -135,12 +204,21 @@ def main() -> None:
     scores: dict[str, dict[str, torch.Tensor]] = {"stage1_fused": stage1_scores(
         stage1_dir, args.data, args.features, subjects, args.device)}
     for stage, folder in readout_dirs:
+        if not folder.is_dir():
+            print(f"[{stage}] rows left out: {folder} does not exist", flush=True)
+            continue
         for subject in subjects:
             path = folder / "per_subject" / subject / f"scores_best_{args.selection}.pt"
-            if not path.is_file():
-                print(f"[warn] missing {path}")
+            checkpoint = folder / f"best_{args.selection}.pt"
+            if path.is_file():
+                dump = torch.load(path, map_location="cpu", weights_only=False)
+            elif checkpoint.is_file():
+                print(f"[{stage} {subject}] no score dump; computing it from {checkpoint}", flush=True)
+                dump = readout_scores(checkpoint, subject, args.data, args.features, located,
+                                      out_dir / "scores" / stage / f"{subject}.pt")
+            else:
+                print(f"[{stage} {subject}] left out: neither {path} nor {checkpoint} exists")
                 continue
-            dump = torch.load(path, map_location="cpu", weights_only=False)
             scores.setdefault(f"{stage}_shared", {})[subject] = dump["shared"]
             scores.setdefault(f"{stage}_gated", {})[subject] = dump["gated"]
 

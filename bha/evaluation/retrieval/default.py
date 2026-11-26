@@ -7,6 +7,13 @@ the frozen fused visual target; no Stage-2 module is built.  ``--stage-dir``
 only has to contain a ``config.json`` naming the checkpoints and data paths.
 Raw and CSLS (k = 2, 4, 10, 20) Top-1/Top-5 are written to
 ``default_metrics.json``.
+
+``--stage-dir`` may also be a folder without ``config.json``: a ``stage1``
+folder (leave-one-subject-out; the description is rebuilt from the dataset
+registry) or a folder with ``best_raw_top1.pt`` (the configuration stored in the
+checkpoint is used; with ``--dataset tvsd`` this is the three-stage grouped
+step).  Recorded paths are re-pointed to this machine as described in
+:mod:`bha.evaluation.retrieval.locate`.
 """
 import argparse
 import json
@@ -96,17 +103,46 @@ def main():
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--runtime-module', default='bha.evaluation.retrieval.shared_readout',
                     help='Module that replays the Stage-2 checkpoint for within-subject evaluation')
+    ap.add_argument('--dataset', default=None,
+                    help='Registry name of the dataset; default: from the recorded modality.')
+    ap.add_argument('--data-root', type=Path, default=None,
+                    help='Data root of this machine; default: BHA_DATA_ROOT, then the recorded paths.')
+    ap.add_argument('--variant', default=None, help='Data variant of the dataset (tvsd: zeroshot | official).')
     a = ap.parse_args()
     from bha.paths import resolve_config
-    c = resolve_config(json.loads((a.stage_dir / 'config.json').read_text()))
+    from bha.data.dataset_switch import PORTED
+    from bha.evaluation.retrieval.locate import relocate, dataset_name, stage1_weights
+    if not (a.stage_dir / 'config.json').is_file() and (a.stage_dir / 'best_raw_top1.pt').is_file():
+        recorded = torch.load(a.stage_dir / 'best_raw_top1.pt', map_location='cpu', weights_only=False)['config']
+    elif not (a.stage_dir / 'config.json').is_file() and (a.stage_dir / 'models').is_dir():
+        # A leave-one-subject-out cell holds only Stage-1 weights (<cell>/stage1/models);
+        # its description is rebuilt from the dataset registry.
+        from bha.pipelines.datasets import get_dataset
+        from bha.pipelines.retrieval import loso_stage1_config
+        cell = a.stage_dir.resolve().parent
+        spec = get_dataset(a.dataset or 'things-eeg2')
+        seed = next((int(p[4:]) for p in cell.parts if p.startswith('seed') and p[4:].isdigit()), 42)
+        checkpoint, projector = stage1_weights(a.stage_dir)
+        if checkpoint is None:
+            raise FileNotFoundError(f'Expected one best.pth with its patch_proj.pth below {a.stage_dir / "models"}')
+        recorded = loso_stage1_config(spec, spec.paths('loso', cell.name, a.data_root), cell.name, seed,
+                                      checkpoint, projector)
+    else:
+        recorded = json.loads((a.stage_dir / 'config.json').read_text())
+    c = relocate(resolve_config(recorded), a.stage_dir, a.dataset, a.data_root, a.variant)
+    ported = dataset_name(c, a.dataset) in PORTED
     runtime_module = a.runtime_module
     from bha.evaluation.retrieval.score_metrics import metrics
 
     torch.set_num_threads(4)
     if c['evaluation_protocol'] == 'within_subject':
-        assert c.get('grouped_h_input') and c['freeze_brain'] and not c['grouped_head_input']
+        # THINGS: Stage 2 of the two-stage recipe; tvsd: the three-stage grouped step.
+        assert ported or (c.get('grouped_h_input') and c['freeze_brain'] and not c['grouped_head_input'])
+        located = ((['--dataset', a.dataset] if a.dataset else [])
+                   + (['--data-root', str(a.data_root)] if a.data_root else [])
+                   + (['--variant', a.variant] if a.variant else []))
         subprocess.run([sys.executable, '-m', runtime_module,
-                        '--stage-dir', str(a.stage_dir), '--output', str(a.output)], check=True)
+                        '--stage-dir', str(a.stage_dir), '--output', str(a.output), *located], check=True)
         with np.load(a.output / 'scores.npz') as scores:
             raw = scores['fused_raw'].copy()
         info = dict(default_readout='gated', checkpoint=str(a.stage_dir / 'best_raw_top1.pt'),
@@ -123,9 +159,13 @@ def main():
                     native_experts_and_gating_executed=False, stage2_adapter_and_shared_head_executed=False,
                     inference_precision='FP32, matching pretrained evaluator', subject_token_enabled=False)
     np.savez_compressed(a.output / 'default_scores.npz', raw=raw)
+    table = {('raw' if k == 0 else f'csls{k}'): metrics(raw, k) for k in (0, 2, 4, 10, 20)}
     (a.output / 'default_metrics.json').write_text(json.dumps(dict(
-        **info, config_source=str(a.stage_dir / 'config.json'),
-        metrics={('raw' if k == 0 else f'csls{k}'): metrics(raw, k) for k in (0, 2, 4, 10, 20)}), indent=2))
+        **info, config_source=str(a.stage_dir / 'config.json'), metrics=table), indent=2))
+    for name in ('raw', 'csls2'):
+        print(f"RESULT {info['default_readout']} {name}: brain-to-image Top-1 {table[name]['eeg_to_image_top1']:.2f} "
+              f"Top-5 {table[name]['eeg_to_image_top5']:.2f} | image-to-brain Top-1 "
+              f"{table[name]['image_to_eeg_top1']:.2f} Top-5 {table[name]['image_to_eeg_top5']:.2f}", flush=True)
     (a.output / 'DEFAULT_COMPLETED').write_text('Within: Stage 2 gated; LOSO: pretrained BrainViT against CFMD fusion.\n')
 
 
