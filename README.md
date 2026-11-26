@@ -5,7 +5,7 @@
 **Dongyang Li**<sup>1,2,3</sup> · **Peng Jiang**<sup>1</sup> · **Jiayu Zuo**<sup>2,3</sup> · **Chen Wei**<sup>2,3</sup> · **Mei Wang**<sup>1</sup><br>
 **Liyuan Wang**<sup>1,†</sup> · **Xiaoxuan Jia**<sup>1,†</sup> · **Quanying Liu**<sup>2,3,†</sup>
 
-<sup>1</sup>Tsinghua University · <sup>2</sup>Southern University of Science and Technology · <sup>3</sup>Omni-Intelligence<br>
+<sup>1</sup>Tsinghua University · <sup>2</sup>Omni-Intelligence · <sup>3</sup>Southern University of Science and Technology<br>
 <sup>†</sup>Corresponding authors
 
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
