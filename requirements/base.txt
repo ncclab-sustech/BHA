@@ -1,0 +1,38 @@
+# Core scientific stack
+numpy
+scipy
+pandas
+scikit-image
+scikit-learn
+matplotlib
+tqdm
+Pillow
+
+# PyTorch stack
+torch
+torchvision
+
+# Model and training utilities
+einops
+braindecode
+wandb
+
+# Generative modeling and vision backbones
+diffusers
+transformers
+accelerate
+safetensors
+open-clip-torch
+timm
+lpips
+
+# OpenAI CLIP package used by several dataset/evaluation paths
+clip @ git+https://github.com/openai/CLIP.git
+
+# MEG sensor layout and attention utilities
+mne
+reformer-pytorch
+
+# Dataset preparation (NSD betas, NSD/TVSD HDF5 containers)
+nibabel
+h5py

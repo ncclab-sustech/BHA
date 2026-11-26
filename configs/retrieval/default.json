@@ -1,0 +1,132 @@
+{
+  "schema_version": 2,
+  "profile": "brainvit_fused_teacher_stage1_plus_joint_group_moe_stage2",
+  "description": "Stage 1 jointly trains BrainViT and the fused visual target built from four teachers (OpenCLIP ViT-H/14 output, DINOv2-L block 12, MAE-L block 18, DFN block 6). Stage 2 freezes both and jointly trains the retrieval adapter, shared head, visual adapters and teacher-specific Group MoE readouts (K=4 experts, rank 64) with gated score composition. Within-subject retrieval uses the Stage-2 gated scores; leave-one-subject-out retrieval uses the Stage-1 output against the frozen fused target.",
+  "architecture": {
+    "brain_encoder": {
+      "temporal_projection": "per-sensor Linear(T,250), learnable DCT-II initialisation",
+      "sensor_position": "learned absolute sensor ID plus subject-specific montage RoPE2D",
+      "channel_transformer": "L1, D250, H4",
+      "canonicalization": "parameter-free geometry/mask-aware mapping to the complete modality-specific sensor grid",
+      "readout": "full ATMS-v2 multiscale temporal and progressive spatial convolution",
+      "output_dim": 1024,
+      "query_count_argument": "16 (kept for checkpoint compatibility; bypassed by the sensor_atms_canonical readout)"
+    },
+    "shared_expert": {
+      "enabled": true,
+      "always_on": true,
+      "fusion": "sum",
+      "score_coefficient": 1.0,
+      "visual_sources": [
+        "openclip",
+        "dfn",
+        "mae",
+        "dinov2l"
+      ]
+    },
+    "outer_semantic_fusion": {
+      "spaces": [
+        "openclip",
+        "dinov2l",
+        "mae",
+        "dfn"
+      ],
+      "router": "jointly trained dense softmax router",
+      "specific_residual_gate": "jointly trained sigmoid gate; not executed at leave-one-subject-out inference"
+    },
+    "grouped_soft_experts": {
+      "enabled": true,
+      "num_experts_per_group": 4,
+      "expert_rank": 64,
+      "shared_router_hidden_dim": 256,
+      "router_epsilon": 0.02,
+      "residual_gate_init": 1.0,
+      "residual_dropout": 0.1,
+      "temperature_start": 1.5,
+      "temperature_end": 0.8,
+      "temperature_epochs": 40,
+      "balance_loss_weight": 0.01,
+      "routing": "normalized dense soft routing within each semantic group",
+      "head_input": false,
+      "h_input": true,
+      "direct_output": false,
+      "shared_expert": true,
+      "always_on_experts_per_group": 1,
+      "external_native_heads": false,
+      "base_projection": "Identity for1024-D teachers; trainable bias-free Linear1024\u2192768 for DFN",
+      "formula": "P_m h + u_m(h) + sum_k pi_mk(h) Delta_mk(h)"
+    }
+  },
+  "training": {
+    "stage1": {
+      "epochs": 100,
+      "patience": 10,
+      "batch_size": 1024,
+      "learning_rate": 0.0003,
+      "selection": "minimum validation loss"
+    },
+    "stage2": {
+      "epochs": 160,
+      "patience": 20,
+      "batch_size": 1024,
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "loss_weights": {
+        "independent": 0.25,
+        "shared": 1.0,
+        "fused": 1.0,
+        "geometry": 0.1,
+        "group_balance": 0.01
+      },
+      "selection": "validation raw brain-to-image Top-1, Top-5 as tie-break"
+    },
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "validation_split_seed": 42,
+    "signal_averaging_defaults": {
+      "eeg": {
+        "main_same_image_repetitions": 4,
+        "validation_same_image_repetitions": 4,
+        "validation_holdout_concepts": false,
+        "validation_ratio": 0.1
+      },
+      "meg": {
+        "main_grouped_examples_per_class": 4,
+        "main_grouped_classes_per_batch": 64,
+        "concept_average_examples": 4,
+        "concept_average_weight": 0.25,
+        "grouped_rounds_per_epoch": 3,
+        "validation_signal_average_examples": 12,
+        "validation_holdout_concepts": true,
+        "validation_ratio": 0.1
+      },
+      "nsd": {
+        "main_grouped_examples_per_class": 3,
+        "main_grouped_classes_per_batch": 85,
+        "concept_average_examples": 3,
+        "concept_average_weight": 0.25,
+        "grouped_rounds_per_epoch": 1,
+        "validation_signal_average_examples": 0,
+        "validation_holdout_concepts": false,
+        "validation_ratio": 0.1
+      }
+    }
+  },
+  "inference": {
+    "within_subject": "gated",
+    "strict_loso": "pretrained",
+    "loso_path": "Stage-1 BrainViT -> cosine with the frozen fused visual target, FP32, subject token disabled. No Stage-2 module is executed.",
+    "metrics": [
+      "raw Top-1/Top-5",
+      "CSLS (k=2) Top-1/Top-5"
+    ]
+  },
+  "trained_artifacts": {
+    "run_root": "${BHA_OUTPUT_ROOT}/runs/retrieval/things-eeg2/seed42",
+    "checkpoint_pattern": "within/{subject}/three_stage/grouped/best_raw_top1.pt",
+    "note": "Default --base-checkpoint of the EEG semantic-adapter trainer: the three-stage grouped-soft checkpoint written by `bha run-retrieval --recipe three-stage`."
+  }
+}
