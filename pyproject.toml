@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beyond-hierarchical-alignment"
+version = "0.1.0"
+description = "Multi-teacher brain-to-image retrieval and reconstruction (EEG, MEG, fMRI, multi-unit activity)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dynamic = ["dependencies"]
+
+[project.scripts]
+bha = "bha.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bha*"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements/base.txt"]}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

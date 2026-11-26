@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "profile": "brainvit_semantic_spatial_adapters_sdxl_turbo",
+  "description": "THINGS-EEG2 reconstruction: frozen BrainViT trunk, semantic adapter (last-Transformer LoRA rank 64 plus frozen calibrator, rank-256 residual) predicting the OpenCLIP ViT-H/14 image embedding consumed by IP-Adapter, spatial adapter (posterior-channel VAE base plus EEG-conditioned latent pyramid, phases A and B) predicting the SDXL-VAE latent, and SDXL-Turbo generation from both conditions. Checkpoints are passed on the command line (`bha run-reconstruction` does this).",
+  "training": {
+    "semantic": {
+      "openclip_readout_arch": "frozen_calibrator",
+      "openclip_lora_placement": "last_transformer",
+      "vae_readout_arch": "posterior_grid",
+      "high_epochs": 200,
+      "low_epochs": 300,
+      "high_patience": 15,
+      "low_patience": 20,
+      "learning_rate": 0.0003
+    },
+    "spatial": {
+      "phase_a_epochs": 120,
+      "phase_a_patience": 15,
+      "phase_b_epochs": 80,
+      "phase_b_patience": 12,
+      "learning_rate": 0.0003,
+      "coarse_learning_rate": 1e-05
+    },
+    "adapter_seed": 42,
+    "validation_split_seed": 42
+  },
+  "guidance": {
+    "arm": "vae",
+    "step_fraction": 0.02,
+    "batch_size": 1
+  },
+  "arguments": {
+    "brain_checkpoint": null,
+    "pyramid_checkpoint": null,
+    "fusion_adapter_dir": null,
+    "ip_adapter_path": "${BHA_PRETRAINED_ROOT}/ip-adapter/sdxl_models/ip-adapter_sdxl_vit-h.safetensors",
+    "sdxl_model_path": "${BHA_PRETRAINED_ROOT}/sdxl-turbo",
+    "data_root": "${BHA_DATA_ROOT}/THINGS-EEG2/Preprocessed_data_250Hz",
+    "training_images": "${BHA_DATA_ROOT}/THINGS-EEG2/images_set/training_images",
+    "test_images": "${BHA_DATA_ROOT}/THINGS-EEG2/images_set/test_images",
+    "features_path": "${BHA_DATA_ROOT}/THINGS-EEG2/OpenCLIP/ViT-H-14_eval",
+    "subject": "sub-01",
+    "device": "cuda:0",
+    "modes": "pyramid",
+    "vae_strength": 0.25,
+    "high_level_steps": 3,
+    "fusion_scale": 0,
+    "ip_scale": 1.5,
+    "fusion_condition_source": "shared_expert",
+    "sdxl_steps": 5,
+    "guidance_scale": 0,
+    "prompt": "best quality, high quality",
+    "negative_prompt": "monochrome, lowres, bad anatomy, worst quality, low quality",
+    "num_gen_per_class": 3,
+    "sdxl_batch_size": 10,
+    "seed": 42,
+    "seed_policy": "per_sample",
+    "workers": 2
+  }
+}
