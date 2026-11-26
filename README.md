@@ -1,14 +1,41 @@
-# Beyond Hierarchical Alignment (BHA)
+<div align="center">
 
-Code for **Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding**.
+<h1>Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual Decoding</h1>
 
-Dongyang Li, Peng Jiang, Jiayu Zuo, Chen Wei, Mei Wang, Liyuan Wang, Xiaoxuan Jia, Quanying Liu
+**Dongyang Li**<sup>1,2,3</sup> · **Peng Jiang**<sup>1</sup> · **Jiayu Zuo**<sup>2,3</sup> · **Chen Wei**<sup>2,3</sup> · **Mei Wang**<sup>1</sup><br>
+**Liyuan Wang**<sup>1,†</sup> · **Xiaoxuan Jia**<sup>1,†</sup> · **Quanying Liu**<sup>2,3,†</sup>
 
-Tsinghua University · Southern University of Science and Technology · Omni-Intelligence
+<sup>1</sup>Tsinghua University · <sup>2</sup>Southern University of Science and Technology · <sup>3</sup>Omni-Intelligence<br>
+<sup>†</sup>Corresponding authors
 
-[Project page](https://ncclab-sustech.github.io/BHA-project-page/)
+[![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
+[![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
+[![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
-## Overview
+**One brain encoder, four vision teachers: images retrieved and reconstructed from EEG, MEG, fMRI and spiking activity.**
+
+</div>
+
+<div align="center">
+  <a href="https://ncclab-sustech.github.io/BHA-project-page/"><img src="assets/promo.webp" alt="Excerpt from the BHA film (silent): an image a participant saw next to the image decoded from their EEG" width="100%"></a>
+</div>
+
+<p align="center">
+  <a href="https://ncclab-sustech.github.io/BHA-project-page/"><b>▶ Watch the film and explore the results on the project page</b></a>
+</p>
+
+<div align="center">
+  <img src="assets/teaser.jpg" alt="Twenty THINGS-EEG2 test images (rows labelled Seen) and the images BHA reconstructs from the EEG recorded while a participant looked at them (rows labelled Decoded from EEG)" width="100%">
+</div>
+
+<p align="center">
+  <sub>Selected THINGS-EEG2 test images and the first of three samples BHA generates from the EEG response to each. The generator is a frozen SDXL-Turbo.</sub>
+</p>
+
+<p align="center">
+  <b>87.0% Top-1 from EEG (200-way) · 55.6% from MEG (200-way) · 92.9% from fMRI (300-way) · 100% from spiking activity (100-way)</b><br>
+  <sub>Raw cosine scores. THINGS-EEG2 and THINGS-MEG within participant, NSD joint 8-subject model, TVSD zero-shot split.</sub>
+</p>
 
 Brain decoding usually aligns neural recordings with the features of one pretrained
 vision model, or with several models fused into a single target. BHA keeps the
@@ -17,6 +44,10 @@ backbone, one prediction space per teacher, then composes their matching scores
 with learned weights. The same backbone drives image reconstruction through
 semantic and spatial adapters that predict the native conditions of a frozen
 image generator.
+
+<div align="center">
+  <img src="assets/framework.png" alt="BHA framework. (a) BrainViT encoder. (b) Stage 1 pretrains BrainViT against a fusion of four frozen teachers; Stage 2 freezes it and trains routed teacher-specific experts and a shared expert whose scores are composed by a gate. (c) Reconstruction: adapters on the frozen BrainViT predict the IP-Adapter condition and the VAE latent of a frozen SDXL generator." width="100%">
+</div>
 
 - **Stage 1** jointly trains the brain encoder (BrainViT) and a fused visual
   target from four teachers: OpenCLIP ViT-H/14, DFN, MAE and DINOv2.
@@ -28,9 +59,53 @@ image generator.
   backbone. The generator is not fine-tuned. Optional training-free guidance
   pulls the sample toward the predicted VAE latent.
 
-This repository contains the implementation of the method and what is needed to
-reproduce the main retrieval and reconstruction results: preprocessing, feature
-extraction, training, evaluation and result summaries.
+## Release
+
+- [x] Method, preprocessing, feature extraction, training and evaluation code
+  for THINGS-EEG2, THINGS-MEG, NSD and TVSD
+- [ ] Pretrained checkpoints and cached visual targets
+- [ ] Interactive demo
+
+## Results
+
+### Retrieval on THINGS-EEG2 and THINGS-MEG
+
+200-way retrieval, Top-1 / Top-5 (%), mean over participants. Chance is 0.5 / 2.5.
+
+| Method | EEG within | EEG leave-one-subject-out | MEG within | MEG leave-one-subject-out |
+|---|---|---|---|---|
+| DMSA | 82.6 / 97.7 | 21.8 / 49.4 | 48.0 / 74.4 | 3.7 / 13.0 |
+| **BHA**, raw scores | **87.0 / 98.5** | **22.5 / 51.6** | **55.6 / 85.8** | 3.6 / 12.8 |
+| **BHA**, CSLS (k = 2) | **93.9 / 99.7** | **30.4 / 63.4** | **68.1 / 91.4** | 5.3 / 16.5 |
+
+DMSA is the strongest earlier method in the first three settings. On MEG
+leave-one-subject-out every method stays close to chance; the best earlier
+results are 5.4 Top-1 (MBP) and 15.9 Top-5 (LVBP). CSLS takes its neighbours from the test set,
+so it is transductive; raw scores are the primary comparison. The paper
+compares against nine methods.
+
+### Reconstruction on THINGS-EEG2
+
+| Method | PixCorr ↑ | SSIM ↑ | Alex(2) ↑ | Alex(5) ↑ | Incep ↑ | CLIP ↑ | EffNet ↓ | SwAV ↓ |
+|---|---|---|---|---|---|---|---|---|
+| MBP | 0.195 | 0.336 | 0.843 | 0.905 | 0.756 | 0.808 | – | 0.554 |
+| **BHA** | 0.277 | 0.454 | **0.874** | **0.922** | **0.791** | **0.830** | 0.845 | 0.516 |
+| **BHA** + training-free guidance | **0.283** | **0.464** | **0.874** | 0.921 | 0.790 | **0.830** | 0.845 | **0.515** |
+
+This is a system-level comparison: earlier methods use their own generators and
+sampling settings.
+
+### NSD (7T fMRI) and TVSD (macaque multi-unit activity)
+
+| Dataset | Setting | Retrieval Top-1 (%) | PixCorr ↑ | SSIM ↑ | CLIP ↑ |
+|---|---|---|---|---|---|
+| NSD | joint 8-subject model | 92.9 image / 94.1 brain (300-way) | 0.239 | 0.419 | 94.7% |
+| NSD | MindEye2 protocol | 93.2 image / 94.1 brain (300-way) | 0.235 | 0.419 | 94.6% |
+| TVSD | zero-shot split | 100.0 (100-way) | 0.268 | 0.465 | – |
+
+NSD is evaluated on subjects 1, 2, 5 and 7 with the shared 1,000 test images.
+The dataset guides list all eight reconstruction metrics and the per-teacher
+TVSD results.
 
 ## Datasets
 
@@ -151,6 +226,12 @@ tests/             unit tests
 
 ## License
 
-Original BHA code is released under the [MIT License](LICENSE). Components
-adapted from other projects keep their own terms, listed in
+BHA is released under the [MIT License](LICENSE). A few files adapt code from
+other projects and keep the upstream terms; they are listed in
 [licenses/third_party_notices.md](licenses/third_party_notices.md).
+
+## Acknowledgements
+
+BHA builds on the THINGS-EEG2, THINGS-MEG, NSD and TVSD datasets and on
+OpenCLIP, DFN, MAE, DINOv2, SDXL-Turbo, IP-Adapter and Diffusers. We thank
+their authors for making them available.

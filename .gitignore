@@ -99,3 +99,9 @@ dist/
 /models/*
 !/models/README.md
 /outputs/
+
+# README media
+!/assets/
+!/assets/*.png
+!/assets/*.jpg
+!/assets/*.webp
