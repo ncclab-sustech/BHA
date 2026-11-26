@@ -18,6 +18,9 @@ THINGS-EEG2 (``reconstruction='eeg'`` datasets)
 THINGS-MEG (``reconstruction='meg'`` datasets)
     ``train`` (:mod:`bha.training.reconstruction.meg`), ``generate``
     (:mod:`bha.reconstruction.generate_meg_brainvit_reconstruction`), ``evaluate``.
+    ``predict``   optional, instead of ``train``: recompute the predicted
+                  conditions from existing adapters (``training/best.pt``, e.g. a
+                  downloaded checkpoint) for ``generate``.
 
 Outputs are written to ``<output-root>/seed<seed>/<subject>/``.
 """
@@ -34,7 +37,7 @@ EVALUATE = 'bha.evaluation.reconstruction.evaluate_directory'
 GUIDANCE = 'bha.reconstruction.training_free_reconstruction_guidance'
 STAGES = {'eeg': ('semantic', 'spatial', 'generate', 'evaluate'),
           'meg': ('train', 'generate', 'evaluate')}
-OPTIONAL = {'eeg': ('guidance',), 'meg': ()}
+OPTIONAL = {'eeg': ('guidance',), 'meg': ('predict',)}
 CONFIGS = {'eeg': PROJECT_ROOT / 'configs/reconstruction/default.json',
            'meg': PROJECT_ROOT / 'configs/reconstruction/meg_default.json'}
 
@@ -59,6 +62,8 @@ def run_eeg(job, steps, args, spec, profile):
     paths = spec.paths('within', subject, args.data_root)
     models = Path(args.pretrained_root) if args.pretrained_root else MODELS_ROOT
     semantic, phase_a, phase_b, output = cell / 'semantic', cell / 'phase_a', cell / 'phase_b', cell / 'reconstruction'
+    if not (phase_b / 'best.pt').is_file() and (cell / 'spatial/phase_b/best.pt').is_file():
+        phase_b = cell / 'spatial/phase_b'      # layout of the released checkpoints
     training = profile['training']
     seed = training['adapter_seed'] if args.adapter_seed is None else args.adapter_seed
     data = ['--subject', subject, '--device', 'cuda:0', '--seed', seed,
@@ -171,7 +176,7 @@ def run_meg(job, steps, args, spec, profile):
         seed = job['seed']       # NSD / TVSD: the adapters use the retrieval seed
     train_root, output = cell / 'training', cell / 'reconstruction'
     eval_subjects = list(args.eval_subjects or spec.eval_subjects)   # joint datasets only
-    if 'train' in args.stages:
+    if 'train' in args.stages or 'predict' in args.stages:
         lr = training['learning_rate']
         command = module_command(
             'bha.training.reconstruction.meg',
@@ -224,12 +229,16 @@ def run_meg(job, steps, args, spec, profile):
                         '--max-train-batches', '1', '--max-val-batches', '1']
             if args.smoke_batch_size:
                 command += ['--batch-size', str(args.smoke_batch_size)]
-        steps.run('train', command)
+        if 'predict' in args.stages:
+            command[command.index('--output-dir') + 1] = str(cell / 'predicted')
+            command += ['--predict-only', str(train_root / 'best.pt')]
+        steps.run('predict' if 'predict' in args.stages else 'train', command)
     # A joint model (NSD) is generated and scored per evaluated subject, each in
     # <output-root>/seed<S>/<subject>/reconstruction; other datasets use the cell itself.
-    targets = ([(name, train_root / f'predicted_conditions_{name}.pt', cell.parent / name / 'reconstruction')
+    predicted = cell / 'predicted' if 'predict' in args.stages else train_root
+    targets = ([(name, predicted / f'predicted_conditions_{name}.pt', cell.parent / name / 'reconstruction')
                 for name in eval_subjects] if spec.joint_subjects
-               else [(subject, train_root / 'predicted_conditions.pt', output)])
+               else [(subject, predicted / 'predicted_conditions.pt', output)])
     for subject, conditions, output in targets:
         suffix = f'_{subject}' if spec.joint_subjects else ''
         _generate_and_evaluate(steps, args, spec, paths, models, generation, subject, conditions, output, suffix)
@@ -327,9 +336,13 @@ def main(argv=None):
         # Stage-1 checkpoint of the same retrieval cell (TVSD trunk-equality check).
         pointer = Path(job['base']).parents[2] / 'stage1/checkpoint_path.txt'
         job['stage1'] = pointer.read_text().strip() if pointer.is_file() else None
+        if job['stage1'] is None or not Path(job['stage1']).is_file():
+            # e.g. a downloaded cell: the weights lie below stage1/models
+            found = sorted((pointer.parent / 'models').rglob('best.pth')) if (pointer.parent / 'models').is_dir() else []
+            job['stage1'] = str(found[0]) if len(found) == 1 else None
 
     def execute(job, gpu):
-        if not args.dry_run and not Path(job['base']).is_file() and set(args.stages) & {'semantic', 'train'}:
+        if not args.dry_run and not Path(job['base']).is_file() and set(args.stages) & {'semantic', 'train', 'predict'}:
             raise FileNotFoundError(
                 f"{job['base']}: run `bha run-retrieval --recipe three-stage --protocol within` first "
                 'or pass --base-checkpoint')

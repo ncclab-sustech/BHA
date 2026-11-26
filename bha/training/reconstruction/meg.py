@@ -267,6 +267,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--fixed-epochs", default="",
                         help="'high=N,vae_base=N,phase_a=N,phase_b=N': train the named stages "
                              "for exactly N epochs and keep the last weights.")
+    parser.add_argument("--predict-only", type=Path, default=None,
+                        help="best.pt of trained adapters: no training; rebuild the model on "
+                             "--brain-checkpoint, load the adapters and write the test metrics "
+                             "and predicted_conditions*.pt for the generator.")
     args = parser.parse_args()
     dataset_switch.apply_dataset(args.dataset, args.data_root)
     nsd_mode.absorb_validation(args.nsd_absorb_val)
@@ -351,6 +355,73 @@ def split_concepts(seed: int, ratio: float) -> tuple[list[int], list[int]]:
     if set(train) & set(val):
         raise RuntimeError("Train/validation concept leakage")
     return train, val
+
+
+def load_test_targets(args: argparse.Namespace) -> dict[str, Tensor]:
+    """The test rows of :func:`load_targets` (``--predict-only``)."""
+    test_rows = target_rows()[1]
+    vae512 = load_feature(args.vae512_test, "img_vae_features", test_rows, 16384)
+    if args.vae128_test is None:
+        vae128 = F.interpolate(vae512.reshape(-1, 4, 64, 64), size=(16, 16), mode="area").flatten(1)
+    else:
+        vae128 = load_feature(args.vae128_test, "img_vae_features", test_rows, 1024)
+    return {
+        "openclip_test": load_feature(args.openclip_test, "img_features", test_rows, 1024),
+        "vae128_test": vae128,
+        "vae512_test": vae512,
+    }
+
+
+def make_test_loaders(args: argparse.Namespace):
+    """Test loader(s) of :func:`make_loaders`: one, or one per evaluated subject (nsd)."""
+    common = {"num_workers": args.workers, "pin_memory": True, "persistent_workers": args.workers > 0}
+    if not nsd_mode.is_nsd():
+        return DataLoader(TestView(make_base(args, train=False)), batch_size=args.eval_batch_size,
+                          shuffle=False, **common)
+    tests = {}
+    for subject in [s.strip() for s in args.eval_subjects.split(",") if s.strip()]:
+        base = nsd_mode.NSDDataset(
+            data_path=str(args.data_root), subjects=[subject], train=False,
+            features_path=str(args.features_path), return_subject_id=True)
+        tests[subject] = DataLoader(NSDTestView(base, list(range(len(base)))),
+                                    batch_size=args.eval_batch_size, shuffle=False, **common)
+    return tests
+
+
+ADAPTER_SHAPE = (
+    "openclip_readout_arch", "openclip_lora_placement", "openclip_queries", "openclip_lora_rank",
+    "openclip_residual_rank", "openclip_residual_depth", "vae_hidden_rank", "vae_residual_depth",
+    "pyramid_hidden_channels", "pyramid_attention_heads",
+)
+
+
+def predict_only(args: argparse.Namespace, model, brain_reference, ip_projection) -> None:
+    """Test metrics and predicted conditions of trained adapters; nothing is trained."""
+    payload = torch.load(args.predict_only, map_location="cpu", weights_only=False)
+    model.load_state_dict(payload["model"], strict=True)
+    model.to(args.device)
+    # the frozen trunk stored with the adapters equals the retrieval checkpoint
+    assert_frozen_state(model.brain, brain_reference)
+    if nsd_mode.is_nsd():
+        model.brain.set_subject_conditioning_enabled(False)
+    targets = load_test_targets(args)
+    loaders = make_test_loaders(args)
+    if nsd_mode.is_nsd():
+        test, predictions = {}, {}
+        for subject, loader in loaders.items():
+            test[subject], predictions[subject] = evaluate_test(model, loader, targets, args, ip_projection)
+            torch.save({**predictions[subject], "config": payload["config"], "eval_subject": subject},
+                       args.output_dir / f"predicted_conditions_{subject}.pt")
+    else:
+        test, predictions = evaluate_test(model, loaders, targets, args, ip_projection)
+        torch.save({**predictions, "config": payload["config"]}, args.output_dir / "predicted_conditions.pt")
+    (args.output_dir / "metrics.json").write_text(json.dumps(
+        {"test": test, "recorded_test": payload.get("test_metrics"),
+         "adapters": str(args.predict_only), "evaluation_only": True}, indent=2) + "\n", encoding="utf-8")
+    (args.output_dir / "COMPLETED").write_text("\n", encoding="utf-8")
+    print(json.dumps(test, indent=2), flush=True)
+    if payload.get("test_metrics") is not None:
+        print(f"PREDICT_ONLY equals recorded test metrics: {test == payload['test_metrics']}", flush=True)
 
 
 def make_base(args: argparse.Namespace, train: bool) -> MEGDataset:
@@ -886,7 +957,14 @@ def main() -> None:
         raise FileExistsError(f"Refusing stale output directory: {args.output_dir}")
     args.output_dir.mkdir(parents=True)
     seed_everything(args.seed)
-    targets = load_targets(args)
+    if args.predict_only is not None:
+        # the adapter shapes are those of the trained run
+        recorded = torch.load(args.predict_only, map_location="cpu", weights_only=False)["config"]
+        for name in ADAPTER_SHAPE:
+            setattr(args, name, recorded[name])
+        del recorded
+    else:
+        targets = load_targets(args)
     brain = load_frozen_meg_brainvit(args.brain_checkpoint)
     brain_source = "stage2"
     stage0_equal_tensors = None
@@ -951,6 +1029,10 @@ def main() -> None:
         model.to(args.device)
         assert_frozen_state(model.brain, brain_reference)
         print(f"RECON_INIT_HEADS {_me2_init} tensors={len(_me2_heads)}", flush=True)
+    if args.predict_only is not None:
+        predict_only(args, model, brain_reference, IPTokenProjection.from_safetensors(
+            str(args.ip_adapter_path), device=args.device).requires_grad_(False).eval())
+        return
     if nsd_mode.is_nsd():
         model.brain.set_subject_conditioning_enabled(False)
         train_loader, val_loader, test_loaders, train_groups, val_rows = make_loaders(args)

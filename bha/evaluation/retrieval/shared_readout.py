@@ -6,6 +6,7 @@ matrices and both directions at Top-1/3/5/10 are retained for the paper audit.
 """
 import argparse
 import hashlib
+import os
 import inspect
 import json
 from pathlib import Path
@@ -31,12 +32,24 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--stage-dir', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--dataset', default=None,
+                        help='Registry name of the dataset; needed for tvsd, otherwise from the modality.')
+    parser.add_argument('--data-root', type=Path, default=None,
+                        help='Data root of this machine; default: BHA_DATA_ROOT, then the recorded paths.')
+    parser.add_argument('--variant', default=None, help='Data variant of the dataset (tvsd: zeroshot | official).')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     checkpoint_path = args.stage_dir / 'best_raw_top1.pt'
     reference_path = args.stage_dir / 'metrics_best_raw_top1.json'
     payload = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
-    config = payload['config']
+    from bha.data import dataset_switch
+    from bha.evaluation.retrieval.locate import relocate
+    from bha.pipelines.datasets import get_dataset
+    if args.dataset:
+        for name, value in get_dataset(args.dataset).variant(args.variant).environment(args.data_root).items():
+            os.environ.setdefault(name, value)
+    config = relocate(payload['config'], args.stage_dir, args.dataset, args.data_root, args.variant)
+    ported = dataset_switch.apply_dataset(args.dataset, config['data_root']) in dataset_switch.PORTED
     from bha.data.visual_cache import activate_cache_manifest
     activate_cache_manifest(config)
     modality = config['modality']
@@ -63,8 +76,8 @@ def main():
     constructor = inspect.signature(BrainViTLatentMoE.__init__).parameters
     kwargs = {name: config[name] for name in constructor if name in config}
     kwargs.update(expert_dims=config['experts'], use_visual_adapters=config['visual_adapters'],
-                  num_channels=271 if modality == 'meg' else 63,
-                  sequence_length=201 if modality == 'meg' else 250,
+                  num_channels=config['input_contract']['channels'] if ported else (271 if modality == 'meg' else 63),
+                  sequence_length=config['input_contract']['time_samples'] if ported else (201 if modality == 'meg' else 250),
                   train_visual_probability=0.0 if modality == 'meg' else 0.5,
                   within_subject_one_based_ids=False)
     model = BrainViTLatentMoE(**kwargs)
@@ -77,11 +90,14 @@ def main():
     runtime = namespace_from_config(config, 'cuda:0', 0)
     targets = {name: trainer.load_tensor(Path(config[f'{name}_test']), trainer.EXPERT_FILES[name])
                for name in model.expert_names}
+    count = next(iter(targets.values())).shape[0] if ported else 200   # test images
     for name, target in targets.items():
-        assert target.shape == (200, config['experts'][name]), (name, target.shape)
+        assert target.shape == (count, config['experts'][name]), (name, target.shape)
     dataset = trainer.make_dataset(runtime, train=False)
-    assert len(dataset) == 200
-    if modality == 'meg':
+    assert len(dataset) == count
+    if ported:
+        pass   # no sensor montage (bha/data/tvsd.py)
+    elif modality == 'meg':
         from bha.data.meg_montage import assert_things_meg_channel_order
         assert_things_meg_channel_order(dataset.dataset.ch_names, context='paper readout replay')
     else:
@@ -92,7 +108,7 @@ def main():
     original = trainer.topk_metrics
 
     def capture(score):
-        assert score.shape == (200, 200)
+        assert score.shape == (count, count)
         captured.append(score.detach().cpu().numpy().copy())
         return extended_topk_metrics(score)
 
@@ -104,12 +120,14 @@ def main():
     after = state_hash(model)
     assert before == after, 'Evaluation changed model state'
     score_names = ['shared_fusion', *model.retrieval_expert_names, 'fused']
-    assert len(captured) == 2 * len(score_names)
-    matrices = {f'{name}_{mode}': captured[2 * i + j]
-                for i, name in enumerate(score_names) for j, mode in enumerate(('raw', 'csls10'))}
-    reference = json.loads(reference_path.read_text())
+    modes = ('raw', 'csls2', 'csls10') if len(captured) == 3 * len(score_names) else ('raw', 'csls10')
+    assert len(captured) == len(modes) * len(score_names)
+    matrices = {f'{name}_{mode}': captured[len(modes) * i + j]
+                for i, name in enumerate(score_names) for j, mode in enumerate(modes)}
+    # A downloaded checkpoint folder may come without the recorded test metrics.
+    reference = json.loads(reference_path.read_text()) if reference_path.is_file() else None
     parity = {}
-    for name in score_names:
+    for name in score_names if reference is not None else ():
         current = metrics['fused'] if name == 'fused' else metrics['experts'][name]
         previous = reference['fused'] if name == 'fused' else reference['experts'][name]
         for mode in ('raw', 'csls10'):
@@ -122,16 +140,18 @@ def main():
                   seed=config['seed'], selected_output=selected, selected=selected_metrics,
                   checkpoint=str(checkpoint_path.resolve()), checkpoint_epoch=payload['epoch'],
                   reference=str(reference_path.resolve()), checkpoint_selection='source validation raw Top-1',
-                  candidate_count=200, query_count=200, normalization_manifest=normalization,
+                  candidate_count=count, query_count=count, normalization_manifest=normalization,
                   train_subjects=config['train_subjects'], subject_tokens_disabled=config['disable_subject_token'],
                   state_hash_before=before, state_hash_after=after, parameters_and_buffers_unchanged=before == after,
                   evaluation_only=True, target_adaptation=False, router_temperature=temperature,
-                  replay_max_abs_error=max(parity.values()), replay_errors=parity, all_outputs=metrics)
+                  replay_max_abs_error=max(parity.values()) if parity else None, replay_errors=parity, all_outputs=metrics)
     np.savez_compressed(args.output / 'scores.npz', **matrices)
     (args.output / 'metrics.json').write_text(json.dumps(output, indent=2) + '\n')
     (args.output / 'config.json').write_text(json.dumps(config, indent=2) + '\n')
-    assert max(parity.values()) < 1e-6, f'Checkpoint parity failed: {parity}'
-    (args.output / 'COMPLETED').write_text('Fixed checkpoint replay and parity checks passed.\n')
+    assert not parity or max(parity.values()) < 1e-6, f'Checkpoint parity failed: {parity}'
+    (args.output / 'COMPLETED').write_text(
+        'Fixed checkpoint replay and parity checks passed.\n' if parity else
+        'Fixed checkpoint replay; no recorded test metrics next to the checkpoint to compare with.\n')
     print(json.dumps({k: output[k] for k in ('modality', 'subject', 'protocol', 'selected_output', 'selected', 'replay_max_abs_error')}, indent=2), flush=True)
 
 
