@@ -2,6 +2,7 @@
 """Subject-level staged training for BrainViT Multi-Expert/LatentMoE."""
 
 from __future__ import annotations
+from bha.checkpoint_io import load_checkpoint
 from bha.paths import DATA_ROOT as _BHA_DATA
 
 
@@ -93,7 +94,7 @@ def seed_everything(seed: int) -> None:
 
 
 def load_tensor(path: Path, keys: tuple[str, ...]) -> Tensor:
-    obj = torch.load(path, map_location="cpu", weights_only=False)
+    obj = load_checkpoint(path, map_location="cpu", weights_only=False)
     if 'img_features' in keys:
         from bha.data.visual_cache import validate_openclip_cache
         validate_openclip_cache(obj, path)
@@ -958,7 +959,7 @@ def build_anchor_visual_targets(
         proj_depth=1,
         refine_depth=1,
     )
-    state = torch.load(args.anchor_visual_proj, map_location="cpu", weights_only=False)
+    state = load_checkpoint(args.anchor_visual_proj, map_location="cpu", weights_only=False)
     projector.load_state_dict(state, strict=True)
     projector.to(args.device).eval().requires_grad_(False)
     openclip = load_tensor(openclip_path, EXPERT_FILES["openclip"])
@@ -2536,7 +2537,7 @@ def main() -> None:
         multihead_output_rank=args.multihead_output_rank,
     )
     if args.init_shared_visual_projector is not None:
-        shared_projector_state = torch.load(
+        shared_projector_state = load_checkpoint(
             args.init_shared_visual_projector,
             map_location="cpu",
             weights_only=False,
@@ -2557,7 +2558,7 @@ def main() -> None:
     if args.random_init:
         init_kind = "seeded_random"
     else:
-        payload = torch.load(
+        payload = load_checkpoint(
             args.init_checkpoint, map_location="cpu", weights_only=False
         )
         if isinstance(payload, dict) and "model" in payload:
@@ -3273,7 +3274,7 @@ def main() -> None:
         test_loader: DataLoader,
         evaluation_subject: str,
     ) -> dict:
-        checkpoint = torch.load(
+        checkpoint = load_checkpoint(
             checkpoint_path, map_location="cpu", weights_only=False
         )
         model.load_state_dict(checkpoint["model"])
@@ -3354,7 +3355,7 @@ def main() -> None:
             "raw_top1": best_retrieval_path,
         }
         selected_path = checkpoint_paths[args.checkpoint_metric]
-        selected_checkpoint = torch.load(
+        selected_checkpoint = load_checkpoint(
             selected_path, map_location="cpu", weights_only=False
         )
         torch.save(selected_checkpoint, best_path)

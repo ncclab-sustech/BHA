@@ -14,6 +14,7 @@ Training strategy (two-phase):
 All paths are passed via command-line arguments (see bha.pipelines.retrieval).
 """
 
+from bha.checkpoint_io import load_checkpoint
 import os
 import sys
 import csv
@@ -159,7 +160,7 @@ def save_cascade_checkpoint(cascade_pipe, path):
 
 def load_cascade_checkpoint(cascade_pipe, path, device):
     """Load cascade bridge checkpoint (unified CLIP normalization)."""
-    ckpt = torch.load(path, map_location=device)
+    ckpt = load_checkpoint(path, map_location=device)
     if isinstance(ckpt, dict) and "state_dict" in ckpt:
         cascade_pipe.diffusion_prior.load_state_dict(ckpt["state_dict"])
         if ckpt.get("mean_clip") is not None and ckpt.get("std_clip") is not None:
@@ -206,7 +207,7 @@ def save_prior_checkpoint(pipe, path, prior_type, ip_proj_meta=None):
 
 def load_prior_checkpoint(pipe, path, prior_type, device):
     """Load prior checkpoint, restoring normalization stats, and EMA."""
-    ckpt = torch.load(path, map_location=device)
+    ckpt = load_checkpoint(path, map_location=device)
     if isinstance(ckpt, dict) and "state_dict" in ckpt:
         pipe.diffusion_prior.load_state_dict(ckpt["state_dict"])
         if prior_type == "bridge":
@@ -3318,7 +3319,7 @@ def main():
     # ── ALIGN_TYPE: swap CLIP features with frozen vision model features ──
     _align_train_path = getattr(args, 'align_features_train', '') or ''
     if _align_train_path and os.path.isfile(_align_train_path):
-        _align_raw = torch.load(_align_train_path, map_location='cpu',
+        _align_raw = load_checkpoint(_align_train_path, map_location='cpu',
                                 weights_only=False)
         _align_feats = (_align_raw['cls_features'] if isinstance(_align_raw, dict)
                         else _align_raw).float()
@@ -3439,14 +3440,14 @@ def main():
     _proj_cls_train_path = getattr(args, 'proj_cls_features_train', '') or ''
     _proj_cls_test_path = getattr(args, 'proj_cls_features_test', '') or ''
     if _proj_cls_train_path and os.path.isfile(_proj_cls_train_path):
-        raw = torch.load(_proj_cls_train_path, map_location='cpu',
+        raw = load_checkpoint(_proj_cls_train_path, map_location='cpu',
                          weights_only=False)
         _proj_cls_feats_train = (raw['cls_features'] if isinstance(raw, dict)
                                  else raw).float()
         print(f"[Shallow Alignment] proj_cls train features: "
               f"{_proj_cls_feats_train.shape}  (cls_dim={_cls_dim})")
     if _proj_cls_test_path and os.path.isfile(_proj_cls_test_path):
-        raw = torch.load(_proj_cls_test_path, map_location='cpu',
+        raw = load_checkpoint(_proj_cls_test_path, map_location='cpu',
                          weights_only=False)
         _proj_cls_feats_test = (raw['cls_features'] if isinstance(raw, dict)
                                 else raw).float()
@@ -3499,7 +3500,7 @@ def main():
                 import numpy as _np
                 dino_feats_per_class = torch.from_numpy(_np.load(_dino_path)).float()
             else:
-                dino_feats_per_class = torch.load(_dino_path, map_location='cpu').float()
+                dino_feats_per_class = load_checkpoint(_dino_path, map_location='cpu').float()
             print(
                 f"[Feature 5] DINOv2 features loaded: {dino_feats_per_class.shape}  "
                 f"from {_dino_path}"
@@ -4205,7 +4206,7 @@ def main():
         eeg_model.to(device)
 
     if args.initial_encoder_path:
-        _initial_state = torch.load(
+        _initial_state = load_checkpoint(
             args.initial_encoder_path,
             map_location=device,
             weights_only=True,
@@ -4304,7 +4305,7 @@ def main():
 
         _ft_proj = getattr(args, 'fine_tuned_proj_path', '') or ''
         if _ft_proj and os.path.isfile(_ft_proj):
-            _sd = torch.load(_ft_proj, map_location='cpu', weights_only=False)
+            _sd = load_checkpoint(_ft_proj, map_location='cpu', weights_only=False)
             patch_proj.load_state_dict(_sd)
             patch_proj.requires_grad_(False)
             patch_proj.eval()
@@ -4352,7 +4353,7 @@ def main():
             # pretrained run (--init_patch_proj <patch_proj.pth>).
             _me2_pp = args.init_patch_proj.strip()
             if _me2_pp:
-                patch_proj.load_state_dict(torch.load(_me2_pp, map_location='cpu', weights_only=False), strict=True)
+                patch_proj.load_state_dict(load_checkpoint(_me2_pp, map_location='cpu', weights_only=False), strict=True)
                 print(f"[NSD] trainable fusion projector initialised from {_me2_pp}", flush=True)
             _enc_params += list(patch_proj.parameters())
             print(f"[Fusion={_fusion_type}] "
@@ -4496,7 +4497,7 @@ def main():
         # Load into the model immediately so forward passes in Phase 2 use the
         # pretrained weights from epoch 0 (the phase-transition reload at
         # epoch==encoder_only_epochs==0 will do it again, which is harmless).
-        _pe_ckpt = torch.load(args.pretrained_encoder_path, map_location=device,
+        _pe_ckpt = load_checkpoint(args.pretrained_encoder_path, map_location=device,
                               weights_only=False)
         if _use_brain_fusion:
             if 'fusion_proj' in _pe_ckpt:
@@ -4528,14 +4529,14 @@ def main():
     if args.resume_timestamp and os.path.exists(best_encoder_path):
         if os.path.exists(best_prior_path) or _encoder_only_mode:
             if _use_brain_fusion:
-                _bf_ckpt = torch.load(best_encoder_path, map_location=device, weights_only=False)
+                _bf_ckpt = load_checkpoint(best_encoder_path, map_location=device, weights_only=False)
                 eeg_model.fusion_proj.load_state_dict(_bf_ckpt['fusion_proj'])
                 eeg_model.logit_scale.data.copy_(_bf_ckpt['logit_scale'])
                 if _bf_ckpt.get('unfreeze') and 'encoders' in _bf_ckpt:
                     eeg_model.encoders.load_state_dict(_bf_ckpt['encoders'])
             else:
                 eeg_model.load_state_dict(
-                    torch.load(best_encoder_path, map_location=device, weights_only=True))
+                    load_checkpoint(best_encoder_path, map_location=device, weights_only=True))
             for p in eeg_model.parameters():
                 p.requires_grad_(False)
             eeg_model.eval()
@@ -4589,7 +4590,7 @@ def main():
         if is_prior_phase and not phase2_started:
             best_enc_file = os.path.join(encoder_save_dir, 'best.pth')
             if os.path.exists(best_enc_file):
-                _ckpt = torch.load(best_enc_file, map_location=device)
+                _ckpt = load_checkpoint(best_enc_file, map_location=device)
                 if _use_brain_fusion:
                     # Checkpoint was saved as a custom dict (fusion_proj / logit_scale
                     # only), not as a flat state_dict — load each part individually.
@@ -5103,7 +5104,7 @@ def main():
         print(f"{'='*55}\n")
 
         # 1. Load best encoder from joint phase
-        _bpt_enc_ckpt = torch.load(best_encoder_path, map_location=device,
+        _bpt_enc_ckpt = load_checkpoint(best_encoder_path, map_location=device,
                                    weights_only=False)
         if _use_brain_fusion:
             eeg_model.fusion_proj.load_state_dict(_bpt_enc_ckpt['fusion_proj'])
@@ -5299,7 +5300,7 @@ def main():
         # ── Ensure we have feature caches (non-finetune path) ─────────────
         if eeg_feats_train_cache is None:
             print("[Cascade] Features not cached — extracting from best encoder...")
-            eeg_model.load_state_dict(torch.load(best_encoder_path, map_location=device))
+            eeg_model.load_state_dict(load_checkpoint(best_encoder_path, map_location=device))
             eeg_model.eval()
             _cas_patch_proj  = patch_proj if _fusion_type not in ('pure_cls', 'concat_vae') else None
             _cas_patch_feats = img_patch_features_per_class if ('patch' in _fusion_components) else None
@@ -5529,7 +5530,7 @@ def main():
         print(f"{'='*55}\n")
 
         # 1. Load best encoder checkpoint
-        _hn_ckpt = torch.load(best_encoder_path, map_location=device,
+        _hn_ckpt = load_checkpoint(best_encoder_path, map_location=device,
                               weights_only=False)
         if isinstance(_hn_ckpt, dict) and 'fusion_proj' in _hn_ckpt:
             print("[Stage2 WARN] best_encoder_path is a brain-fusion checkpoint — "
@@ -5541,7 +5542,7 @@ def main():
             _hn_pp_path = os.path.join(encoder_save_dir, 'patch_proj.pth')
             if patch_proj is not None and os.path.exists(_hn_pp_path):
                 patch_proj.load_state_dict(
-                    torch.load(_hn_pp_path, map_location=device, weights_only=True))
+                    load_checkpoint(_hn_pp_path, map_location=device, weights_only=True))
                 patch_proj.eval()
 
             # 2. Freeze everything except hypernet

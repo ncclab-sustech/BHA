@@ -26,6 +26,7 @@ checkpoint (best_<selection>.pt) when that file is present, and left out otherwi
 """
 from __future__ import annotations
 
+from bha.checkpoint_io import load_checkpoint
 import argparse
 import json
 from pathlib import Path
@@ -88,15 +89,15 @@ def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[s
                      num_queries=16, transformer_layers=1, electrode_position_encoding="learned_id",
                      readout_type="sensor_atms_canonical", temporal_position_encoding="dct_init",
                      train_visual_probability=0.0)
-    brain.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=False), strict=True)
+    brain.load_state_dict(load_checkpoint(ckpt, map_location="cpu", weights_only=False), strict=True)
     brain.set_subject_conditioning_enabled(False)
     brain.to(device).eval()
     projector = build_fusion_projector(
         fusion_type="mae,dinov2l,dfn", fusion_arch="sum", out_dim=1024, hidden_dim=1024, cls_dim=1024,
         extra_source_dims={"dinov2l": 1024, "mae": 1024, "dfn": 768}, proj_depth=1, refine_depth=1)
-    projector.load_state_dict(torch.load(proj, map_location="cpu", weights_only=False), strict=True)
+    projector.load_state_dict(load_checkpoint(proj, map_location="cpu", weights_only=False), strict=True)
     projector.to(device).eval()
-    load = lambda p, k: torch.load(features / p, map_location="cpu", weights_only=False)[k].float().to(device)
+    load = lambda p, k: load_checkpoint(features / p, map_location="cpu", weights_only=False)[k].float().to(device)
     target = projector(load("OpenCLIP/ViT-H-14/ViT-H-14_features_test.pt", "img_features"),
                        dinov2l=load("vision_cls/dinov2l/dinov2l_layer12_cls_test.pt", "cls_features"),
                        mae=load("vision_cls/mae/mae_layer18_cls_test.pt", "cls_features"),
@@ -128,7 +129,7 @@ def readout_scores(checkpoint: Path, subject: str, data: Path, features: Path, l
     from bha.models.retrieval.group_moe import BrainViTLatentMoE
     import bha.training.retrieval.trainer as trainer
 
-    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(checkpoint, map_location="cpu", weights_only=False)
     config = dict(payload["config"])
     config.update(
         data_root=str(data), subject=subject, training_images=str(located.train_images),
@@ -158,7 +159,7 @@ def readout_scores(checkpoint: Path, subject: str, data: Path, features: Path, l
     loader = DataLoader(trainer.make_dataset(runtime, train=False), batch_size=config["eval_batch_size"],
                         shuffle=False, num_workers=0)
     trainer.evaluate_test(model, loader, targets, runtime)
-    return torch.load(output, map_location="cpu", weights_only=False)
+    return load_checkpoint(output, map_location="cpu", weights_only=False)
 
 
 def main() -> None:
@@ -211,7 +212,7 @@ def main() -> None:
             path = folder / "per_subject" / subject / f"scores_best_{args.selection}.pt"
             checkpoint = folder / f"best_{args.selection}.pt"
             if path.is_file():
-                dump = torch.load(path, map_location="cpu", weights_only=False)
+                dump = load_checkpoint(path, map_location="cpu", weights_only=False)
             elif checkpoint.is_file():
                 print(f"[{stage} {subject}] no score dump; computing it from {checkpoint}", flush=True)
                 dump = readout_scores(checkpoint, subject, args.data, args.features, located,

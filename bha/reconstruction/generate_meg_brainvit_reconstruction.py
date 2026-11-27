@@ -2,6 +2,7 @@
 """Generate SDXL-Turbo images from trained THINGS-MEG reconstruction heads."""
 
 from __future__ import annotations
+from bha.checkpoint_io import load_checkpoint
 from bha.paths import MODELS_ROOT as _BHA_MODELS
 
 
@@ -111,7 +112,7 @@ def main() -> None:
         raise ValueError(
             "Formal MEG evaluation requires three generations per class"
         )
-    payload = torch.load(args.conditions, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(args.conditions, map_location="cpu", weights_only=False)
     high = payload["openclip_global_image_feature"].float()
     latent = payload["vae_z_res512"].float()
     # --dataset nsd: shared1000 (nsdId-sorted folders = test-table order);
