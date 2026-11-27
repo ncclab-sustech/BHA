@@ -1,7 +1,7 @@
 # Released checkpoints
 
 The checkpoint repository holds the seed-42 models behind the THINGS-EEG2, NSD and TVSD
-results (126 files, about 32 GB). It is laid out like the run folders written by
+results (131 files, about 15 GB). It is laid out like the run folders written by
 `bha run-retrieval` and `bha run-reconstruction`, so the evaluation stages of the
 launchers and the single-step evaluators run on a downloaded copy.
 
@@ -25,11 +25,12 @@ CKPT/
       loso/sub-01..sub-10/
         stage1/models/{best.pth,patch_proj.pth}      leave-one-subject-out model (held-out subject = folder name)
     nsd/seed42/within/joint8/
+      nsd_input_adapter.pt                           voxel input layers of the eight subjects, stored once (see below)
       stage1/models/{best.pth,patch_proj.pth}        joint model of all eight subjects
       three_stage/grouped/best_raw_top1.pt
       three_stage/grouped/per_subject/sub-0{1,2,5,7}/scores_best_raw_top1.pt   1000 x 1000 test score matrices
     nsd-mindeye2/ft_sub-0{1,2,5,7}/seed42/within/joint8/                       MindEye2 protocol, one run per target subject
-      stage1/models/..., three_stage/grouped/best_raw_top1.pt,
+      nsd_input_adapter.pt, stage1/models/..., three_stage/grouped/best_raw_top1.pt,
       three_stage/grouped/per_subject/<target>/scores_best_raw_top1.pt
     tvsd/seed42/within/sub-01,sub-02/                zero-shot split; sub-01 = monkey N, sub-02 = monkey F
       stage1/models/{best.pth,patch_proj.pth}
@@ -46,11 +47,11 @@ CKPT/
 | Part | Files | Size |
 |---|---|---|
 | `retrieval/things-eeg2` | 70 | 2.3 GB |
-| `retrieval/nsd` | 7 | 3.7 GB |
-| `retrieval/nsd-mindeye2` | 16 | 14.8 GB |
+| `retrieval/nsd` | 8 | 2.1 GB |
+| `retrieval/nsd-mindeye2` | 20 | 8.2 GB |
 | `retrieval/tvsd` | 6 | 0.3 GB |
 | `reconstruction/things-eeg2` | 20 | 1.2 GB |
-| `reconstruction/nsd`, `reconstruction/nsd-mindeye2` | 5 | 9.1 GB |
+| `reconstruction/nsd`, `reconstruction/nsd-mindeye2` | 5 | 0.2 GB |
 | `reconstruction/tvsd` | 2 | 0.1 GB |
 
 Not included: THINGS-MEG models, seeds 43 and 44, the anchor step of the three-stage
@@ -58,6 +59,17 @@ recipe (its rows are left out of the NSD table below) and the first spatial phas
 Stage-1 files are plain state dictionaries. The other checkpoints
 store the training configuration next to the weights; its path entries were shortened
 to their last components and are not used as locations (section 2).
+
+**NSD input layers.** An NSD model maps the voxels of each subject (14,000 to 18,000) to
+4,096 dimensions with one linear layer per subject, 1.8 GB for the eight subjects. Stage 1,
+the grouped step and the reconstruction adapters of one run hold identical copies of these
+layers, so the release stores them once per run in `nsd_input_adapter.pt` of the retrieval
+folder, and the three checkpoints carry a reference to that file.
+`bha.checkpoint_io.load_checkpoint`, through which the package reads these checkpoints, puts the
+tensors back and returns the payload that training wrote; plain `torch.load` returns the
+checkpoint without them. The file is found in any folder above the checkpoint, so the
+NSD reconstruction folders need the matching `retrieval/nsd*` folder in the same tree
+(`--include "retrieval/nsd/*" --include "reconstruction/nsd/*"`).
 
 ## 2. What the commands read
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bha.checkpoint_io import load_checkpoint
 import argparse
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from bha.models.retrieval.group_moe import subject_id_base_from_config
 
 
 def load_state(path: Path) -> tuple[dict[str, torch.Tensor], dict]:
-    payload = torch.load(path, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(path, map_location="cpu", weights_only=False)
     if isinstance(payload, dict) and isinstance(payload.get("model"), dict):
         return payload["model"], dict(payload.get("config", {}))
     if not isinstance(payload, dict) or not all(

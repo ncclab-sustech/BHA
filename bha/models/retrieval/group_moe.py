@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bha.checkpoint_io import load_checkpoint
 from collections import OrderedDict
 from typing import Iterable
 
@@ -1548,7 +1549,7 @@ class BrainViTLatentMoE(nn.Module):
         return weights, dense, hard
 
     def load_brain_checkpoint(self, checkpoint: str) -> None:
-        payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        payload = load_checkpoint(checkpoint, map_location="cpu", weights_only=False)
         if isinstance(payload, dict) and "model" in payload:
             payload = payload["model"]
         result = self.brain.load_state_dict(payload, strict=False)

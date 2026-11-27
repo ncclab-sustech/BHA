@@ -10,6 +10,7 @@ pyramid with an explicit coarse/Phase-A/Phase-B schedule.
 
 from __future__ import annotations
 
+from bha.checkpoint_io import load_checkpoint
 import copy
 from pathlib import Path
 
@@ -401,7 +402,7 @@ def _checkpoint_channels(state: dict) -> int | None:
 
 def load_frozen_meg_brainvit(checkpoint: str | Path) -> BrainViT:
     checkpoint = Path(checkpoint)
-    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(checkpoint, map_location="cpu", weights_only=False)
     config = payload.get("config", {}) if isinstance(payload, dict) else {}
     state = payload["model"] if isinstance(payload, dict) and "model" in payload else payload
     if not isinstance(state, dict):

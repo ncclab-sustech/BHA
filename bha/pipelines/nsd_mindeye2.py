@@ -30,6 +30,7 @@ the retrieval launcher):
 from __future__ import annotations
 
 
+from bha.checkpoint_io import load_checkpoint
 from pathlib import Path
 
 
@@ -37,7 +38,7 @@ from pathlib import Path
 def _load(path):
     import torch
 
-    return torch.load(path, map_location="cpu", weights_only=False)
+    return load_checkpoint(path, map_location="cpu", weights_only=False)
 
 
 def merge_anchor(pretrained, brain_path, projector_path, out) -> str:

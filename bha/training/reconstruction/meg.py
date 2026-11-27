@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bha.checkpoint_io import load_checkpoint
 import argparse
 import copy
 import json
@@ -287,7 +288,7 @@ def seed_everything(seed: int) -> None:
 
 
 def load_feature(path: Path, key: str, rows: int, width: int) -> Tensor:
-    payload = torch.load(path, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(path, map_location="cpu", weights_only=False)
     value = payload[key] if isinstance(payload, dict) else payload
     value = value.float()
     if tuple(value.shape) != (rows, width):
@@ -397,7 +398,7 @@ ADAPTER_SHAPE = (
 
 def predict_only(args: argparse.Namespace, model, brain_reference, ip_projection) -> None:
     """Test metrics and predicted conditions of trained adapters; nothing is trained."""
-    payload = torch.load(args.predict_only, map_location="cpu", weights_only=False)
+    payload = load_checkpoint(args.predict_only, map_location="cpu", weights_only=False)
     model.load_state_dict(payload["model"], strict=True)
     model.to(args.device)
     # the frozen trunk stored with the adapters equals the retrieval checkpoint
@@ -959,7 +960,7 @@ def main() -> None:
     seed_everything(args.seed)
     if args.predict_only is not None:
         # the adapter shapes are those of the trained run
-        recorded = torch.load(args.predict_only, map_location="cpu", weights_only=False)["config"]
+        recorded = load_checkpoint(args.predict_only, map_location="cpu", weights_only=False)["config"]
         for name in ADAPTER_SHAPE:
             setattr(args, name, recorded[name])
         del recorded
@@ -1019,7 +1020,7 @@ def main() -> None:
     # (MindEye2 protocol: adapters pretrained on the other seven subjects).
     _me2_init = str(args.init_heads) if args.init_heads is not None else ""
     if _me2_init:
-        _me2_payload = torch.load(_me2_init, map_location="cpu", weights_only=False)["model"]
+        _me2_payload = load_checkpoint(_me2_init, map_location="cpu", weights_only=False)["model"]
         _me2_heads = {k: v for k, v in _me2_payload.items() if not k.startswith("brain.")}
         _me2_res = model.load_state_dict(_me2_heads, strict=False)
         _me2_bad = [k for k in _me2_res.missing_keys if not k.startswith("brain.")]
