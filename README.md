@@ -221,12 +221,14 @@ tests/             unit tests
 ## Citation
 
 ```bibtex
-@article{li2026bha,
-  title   = {Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding},
-  author  = {Li, Dongyang and Jiang, Peng and Zuo, Jiayu and Wei, Chen and Wang, Mei and Wang, Liyuan and Jia, Xiaoxuan and Liu, Quanying},
-  journal = {arXiv preprint arXiv:2611.36444},
-  year    = {2026},
-  url     = {https://arxiv.org/abs/2611.36444}
+@misc{li2026bha,
+  title         = {Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding},
+  author        = {Dongyang Li and Peng Jiang and Jiayu Zuo and Chen Wei and Mei Wang and Liyuan Wang and Xiaoxuan Jia and Quanying Liu},
+  year          = {2026},
+  eprint        = {2611.36444},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.36444}
 }
 ```
 
