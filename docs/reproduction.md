@@ -296,3 +296,16 @@ and full generation.
 Not run: any training to convergence, leave-one-subject-out training, full
 generation, the DINOv2/MAE and 512-px VAE extractions, and `bha extract-features`
 as a whole (its `manifest` step and three of its modules were run as above).
+
+## 9. Protocol notes
+
+- The retrieval protocol averages subjects within a training seed and then the
+  three seeds (42, 43, 44). The train/validation image split is fixed by
+  `VALIDATION_SPLIT_SEED=42` for every training seed; the launchers set it.
+- On THINGS-EEG2 and THINGS-MEG, within-subject retrieval scores the Stage-2
+  gated composition and leave-one-subject-out retrieval scores Stage-1 outputs.
+  NSD and TVSD have their own evaluators, described in the dataset guides.
+- CSLS uses k = 2 and takes its neighbours from the test set, so it is
+  transductive. Raw scores are the primary comparison.
+- Visual targets extracted on a different machine can differ from ours in the
+  last digits, which can move results slightly.

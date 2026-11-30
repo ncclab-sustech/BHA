@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+  <img src="assets/logo-light.png" alt="BHA" width="168">
+</picture>
+
 <h1>Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual Decoding</h1>
 
 **Dongyang Li**<sup>1,2,3</sup> · **Peng Jiang**<sup>1</sup> · **Jiayu Zuo**<sup>2,3</sup> · **Chen Wei**<sup>2,3</sup> · **Mei Wang**<sup>1</sup><br>
@@ -12,9 +17,10 @@
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
 [![Demo](https://img.shields.io/badge/Demo-Hugging_Face-ffb000?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/LidongYang/BHA)
-[![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
-**One brain encoder, four vision teachers: images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
+**One brain encoder, four vision teachers.<br>Images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
+
+[News](#-news) · [Highlights](#-highlights) · [Method](#-method) · [Release](#-release) · [Quick start](#-quick-start) · [Experiments](#-experiments) · [Docs](#-documentation) · [Citation](#-citation)
 
 </div>
 
@@ -23,21 +29,43 @@
 </div>
 
 <p align="center">
-  <a href="https://ncclab-sustech.github.io/BHA-project-page/"><b>▶ Watch the film and explore the results on the project page</b></a>
+  <a href="https://ncclab-sustech.github.io/BHA-project-page/"><b>▶ Watch the full film on the project page</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://huggingface.co/spaces/LidongYang/BHA"><b>🤗 Try the interactive demo</b></a>
 </p>
+
+## 📰 News
+
+- **2026-11-30** · 🤗 The [interactive demo](https://huggingface.co/spaces/LidongYang/BHA) is live: pick a held-out test image and see what BHA retrieves and reconstructs from EEG, MEG, fMRI and MUA.
+- **2026-11-26** · 📄 The paper is on [arXiv](https://arxiv.org/abs/2611.36444), with a [project page](https://ncclab-sustech.github.io/BHA-project-page/) and a [technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html).
+
+## ✨ Highlights
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.png">
+    <img src="assets/results-light.png" alt="Brain-to-image retrieval Top-1 with raw cosine scores. EEG: 87.0%, 200-way, THINGS-EEG2 within participant. MEG: 55.6%, 200-way, THINGS-MEG within participant. fMRI: 92.9%, 300-way, NSD joint 8-subject model. MUA: 100%, 100-way, TVSD zero-shot split." width="100%">
+  </picture>
+</div>
+
+<p align="center">
+  <sub>Brain-to-image retrieval with raw cosine scores, no test-time rescoring. Every setting is in the <a href="https://arxiv.org/abs/2611.36444">paper</a> and the <a href="https://ncclab-sustech.github.io/BHA-project-page/report.html">technical report</a>.</sub>
+</p>
+
+- 🧠 **One encoder, four kinds of recording.** The same BrainViT backbone and the same two launch commands cover scalp EEG, MEG, 7T fMRI and macaque multi-unit activity.
+- 🎓 **Teachers kept apart, not averaged.** OpenCLIP, DFN, MAE and DINOv2 each get their own prediction space on the shared backbone, and a learned gate composes their matching scores.
+- 🖼️ **Retrieval and reconstruction from one backbone.** Two adapters predict the native conditions of a frozen SDXL-Turbo. The generator is never fine-tuned.
+- 🔁 **One command per experiment.** Feature extraction, training, evaluation and summaries run through the `bha` command line, with `--dry-run` and `--smoke` modes for a quick check.
 
 <div align="center">
   <img src="assets/teaser.jpg" alt="Twenty THINGS-EEG2 test images (rows labelled Seen) and the images BHA reconstructs from the EEG recorded while a participant looked at them (rows labelled Decoded from EEG)" width="100%">
 </div>
 
 <p align="center">
-  <sub>Selected THINGS-EEG2 test images and the first of three samples BHA generates from the EEG response to each. The generator is a frozen SDXL-Turbo.</sub>
+  <sub>Selected THINGS-EEG2 test images and the first of three samples BHA generates from the EEG response to each.</sub>
 </p>
 
-<p align="center">
-  <b>87.0% Top-1 from EEG (200-way) · 55.6% from MEG (200-way) · 92.9% from fMRI (300-way) · 100% from MUA (100-way)</b><br>
-  <sub>Raw cosine scores. THINGS-EEG2 and THINGS-MEG within participant, NSD joint 8-subject model, TVSD zero-shot split.</sub>
-</p>
+## 🔬 Method
 
 Brain decoding usually aligns neural recordings with the features of one pretrained
 vision model, or with several models fused into a single target. BHA keeps the
@@ -61,70 +89,21 @@ image generator.
   backbone. The generator is not fine-tuned. Optional training-free guidance
   pulls the sample toward the predicted VAE latent.
 
-## Release
+[docs/architecture.md](docs/architecture.md) maps each stage to its modules.
 
-- [x] Method, preprocessing, feature extraction, training and evaluation code
-  for THINGS-EEG2, THINGS-MEG, NSD and TVSD
-- [ ] Pretrained checkpoints and cached visual targets
-- [x] [Interactive demo](https://huggingface.co/spaces/LidongYang/BHA): rankings, recordings and reconstructions for held-out test images
+## 🚀 Release
 
-## Results
+| Component | Status |
+|:--|:--:|
+| **Code** · preprocessing, feature extraction, training and evaluation for all four datasets | ![Released](https://img.shields.io/badge/Released-2ea44f?style=for-the-badge) |
+| **[Interactive demo](https://huggingface.co/spaces/LidongYang/BHA)** · rankings, recordings and reconstructions for held-out test images | [![Live](https://img.shields.io/badge/Live-2ea44f?style=for-the-badge)](https://huggingface.co/spaces/LidongYang/BHA) |
+| **[Paper](https://arxiv.org/abs/2611.36444)**, **[project page](https://ncclab-sustech.github.io/BHA-project-page/)** and **[technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html)** | ![Online](https://img.shields.io/badge/Online-2ea44f?style=for-the-badge) |
+| **Pretrained checkpoints** and cached visual targets on 🤗 Hugging Face | ![Coming soon](https://img.shields.io/badge/Coming_soon-bf8700?style=for-the-badge) |
 
-### Retrieval on THINGS-EEG2 and THINGS-MEG
+> [!NOTE]
+> The checkpoints are not public yet. [docs/checkpoints.md](docs/checkpoints.md) already describes their layout and the commands that evaluate a downloaded copy.
 
-200-way retrieval, Top-1 / Top-5 (%), mean over participants. Chance is 0.5 / 2.5.
-"Within" trains and tests on the same participant; "LOSO" (leave one subject out)
-tests on a participant never seen in training.
-
-| Method | EEG within | EEG LOSO | MEG within | MEG LOSO |
-|---|---|---|---|---|
-| DMSA | 82.6&nbsp;/&nbsp;97.7 | 21.8&nbsp;/&nbsp;49.4 | 48.0&nbsp;/&nbsp;74.4 | 3.7&nbsp;/&nbsp;13.0 |
-| **BHA**, raw scores | **87.0&nbsp;/&nbsp;98.5** | **22.5&nbsp;/&nbsp;51.6** | **55.6&nbsp;/&nbsp;85.8** | 3.6&nbsp;/&nbsp;12.8 |
-| **BHA**, CSLS (k = 2) | **93.9&nbsp;/&nbsp;99.7** | **30.4&nbsp;/&nbsp;63.4** | **68.1&nbsp;/&nbsp;91.4** | 5.3&nbsp;/&nbsp;16.5 |
-
-DMSA is the strongest earlier method in the first three settings. On MEG LOSO
-every method stays close to chance; the best earlier
-results are 5.4 Top-1 (MBP) and 15.9 Top-5 (LVBP). CSLS takes its neighbours from the test set,
-so it is transductive; raw scores are the primary comparison. The
-[paper](https://arxiv.org/abs/2611.36444) compares against nine methods.
-
-### Reconstruction on THINGS-EEG2
-
-| Method | PixCorr ↑ | SSIM ↑ | Alex(2) ↑ | Alex(5) ↑ | Incep ↑ | CLIP ↑ | EffNet ↓ | SwAV ↓ |
-|---|---|---|---|---|---|---|---|---|
-| MBP | 0.195 | 0.336 | 0.843 | 0.905 | 0.756 | 0.808 | – | 0.554 |
-| **BHA** | 0.277 | 0.454 | **0.874** | **0.922** | **0.791** | **0.830** | 0.845 | 0.516 |
-| **BHA** + training-free guidance | **0.283** | **0.464** | **0.874** | 0.921 | 0.790 | **0.830** | 0.845 | **0.515** |
-
-This is a system-level comparison: earlier methods use their own generators and
-sampling settings.
-
-### NSD (7T fMRI) and TVSD (macaque multi-unit activity)
-
-| Dataset | Setting | Retrieval Top-1 (%) | PixCorr ↑ | SSIM ↑ | CLIP ↑ |
-|---|---|---|---|---|---|
-| NSD | joint 8-subject model | 92.9 image / 94.1 brain (300-way) | 0.239 | 0.419 | 94.7% |
-| NSD | MindEye2 protocol | 93.2 image / 94.1 brain (300-way) | 0.235 | 0.419 | 94.6% |
-| TVSD | zero-shot split | 100.0 (100-way) | 0.268 | 0.465 | – |
-
-NSD is evaluated on subjects 1, 2, 5 and 7 with the shared 1,000 test images.
-The dataset guides list all eight reconstruction metrics and the per-teacher
-TVSD results.
-
-## Datasets
-
-| Dataset | Recording | Tasks | Guide |
-|---|---|---|---|
-| THINGS-EEG2 | EEG, 10 subjects | retrieval (within-subject, leave-one-subject-out), reconstruction | [docs/reproduction.md](docs/reproduction.md) |
-| THINGS-MEG | MEG, 4 subjects | retrieval (within-subject, leave-one-subject-out), reconstruction | [docs/reproduction.md](docs/reproduction.md) |
-| NSD | 7T fMRI, 8 subjects | retrieval and reconstruction: joint 8-subject model, MindEye2 protocol | [docs/datasets/nsd.md](docs/datasets/nsd.md) |
-| TVSD | macaque multi-unit activity, 2 animals | retrieval and reconstruction: zero-shot split, official split | [docs/datasets/tvsd.md](docs/datasets/tvsd.md) |
-
-No recordings, stimuli, pretrained weights or generated images are distributed
-here. Each dataset is used under its own terms; the guides say what to download
-and where to place it.
-
-## Installation
+## ⚡ Quick start
 
 Python 3.10 or newer and a CUDA build of PyTorch are required.
 
@@ -135,20 +114,7 @@ python -m pip install -e .
 bha --help
 ```
 
-Four environment variables set where things live. `bha paths` prints the values in use.
-
-| Variable | Default | Contents |
-|---|---|---|
-| `BHA_PROJECT_ROOT` | this checkout | `configs/` |
-| `BHA_DATA_ROOT` | `datasets/` | recordings, stimuli, cached visual targets |
-| `BHA_PRETRAINED_ROOT` | `models/` | teacher, generator and metric weights |
-| `BHA_OUTPUT_ROOT` | `outputs/` | runs and summaries |
-
-## Quick start
-
-The example below runs THINGS-EEG2 end to end. [docs/reproduction.md](docs/reproduction.md)
-gives the expected data layout, the commands for THINGS-MEG, and every step the
-launchers call.
+The example below runs THINGS-EEG2 end to end.
 
 ```bash
 # 1. Cache the visual targets (teachers, OpenCLIP, SDXL-VAE latents)
@@ -165,15 +131,23 @@ bha run-reconstruction --dataset things-eeg2 --seeds 42 --gpus 0 1 2 3
 bha summarize reconstruction --root $BHA_OUTPUT_ROOT/runs/reconstruction/things-eeg2
 ```
 
-With `bha run-retrieval` and `bha run-reconstruction`, add `--dry-run` to print
-every command the launcher would run, `--smoke` for a short end-to-end check,
-and `--subjects sub-01` to run a single subject. Each
-stage is also available as its own command (`bha pretrain`, `bha train-retrieval`,
-`bha evaluate-retrieval`, `bha train-semantic`, `bha train-spatial`,
-`bha reconstruct`, `bha evaluate-reconstruction`).
+> [!TIP]
+> Add `--dry-run` to print every command a launcher would run, `--smoke` for a short end-to-end check, and `--subjects sub-01` to run one subject. `bha paths` prints where data, weights and outputs are read from; the four `BHA_*_ROOT` variables in the [reproduction guide](docs/reproduction.md#1-installation) change them.
 
-NSD and TVSD use the same two launchers after a dataset-specific preparation step
-(`bha prepare-nsd`, `bha prepare-tvsd`):
+## 🧪 Experiments
+
+Every dataset supports retrieval and reconstruction through the same two launchers.
+
+| Dataset | Recording | Protocols | Guide |
+|:--|:--|:--|:--|
+| [THINGS-EEG2](https://osf.io/3jk45/) | EEG · 10 participants | within-subject · leave-one-subject-out | [Reproduction](docs/reproduction.md) |
+| [THINGS-MEG](https://openneuro.org/datasets/ds004212) | MEG · 4 participants | within-subject · leave-one-subject-out | [Reproduction](docs/reproduction.md) |
+| [NSD](https://naturalscenesdataset.org/) | 7T fMRI · 8 subjects | joint 8-subject model · MindEye2 protocol | [NSD guide](docs/datasets/nsd.md) |
+| [TVSD](https://gin.g-node.org/paolo_papale/TVSD) | Macaque MUA · 2 animals | zero-shot split · official split | [TVSD guide](docs/datasets/tvsd.md) |
+
+No recordings, stimuli or pretrained weights are distributed here. Each guide says what to download and where to place it.
+
+NSD and TVSD add one preparation step (`bha prepare-nsd`, `bha prepare-tvsd`), then use the same launchers:
 
 ```bash
 bha run-retrieval --dataset nsd --seeds 42 43 44 --gpus 0 1 2
@@ -184,10 +158,20 @@ bha run-retrieval --dataset tvsd --seeds 42 43 44 --gpus 0 1
 bha run-reconstruction --dataset tvsd --seeds 42 43 44 --gpus 0 1
 ```
 
-The two dataset guides give the raw inputs, the preparation commands, the
-summary commands and the GPU memory each step needs.
+Each stage is also a command of its own: `bha pretrain`, `bha train-retrieval`, `bha evaluate-retrieval`, `bha train-semantic`, `bha train-spatial`, `bha reconstruct` and `bha evaluate-reconstruction`.
 
-## Repository layout
+## 📚 Documentation
+
+| Guide | What it covers |
+|:--|:--|
+| [Reproduction](docs/reproduction.md) | Data layout, feature extraction, every command behind the THINGS-EEG2 and THINGS-MEG results, hardware and [protocol notes](docs/reproduction.md#9-protocol-notes) |
+| [NSD](docs/datasets/nsd.md) | Raw inputs, preprocessing, the joint 8-subject model and the MindEye2 protocol |
+| [TVSD](docs/datasets/tvsd.md) | Raw inputs, the zero-shot and official splits, memory use |
+| [Checkpoints](docs/checkpoints.md) | Layout of the checkpoint repository and the commands that evaluate a downloaded copy |
+| [Architecture](docs/architecture.md) | Package layout, pipeline stages and how to add a dataset |
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```text
 bha/
@@ -203,27 +187,18 @@ docs/              reproduction guide, architecture notes, dataset guides
 tests/             unit tests
 ```
 
-[docs/architecture.md](docs/architecture.md) describes the modules in more detail.
+</details>
 
-## Reproducibility notes
+## 📝 Citation
 
-- The retrieval protocol averages subjects within a training seed and then the
-  three seeds (42, 43, 44). The train/validation image split is fixed by
-  `VALIDATION_SPLIT_SEED=42` for every training seed; the launchers set it.
-- On THINGS-EEG2 and THINGS-MEG, within-subject retrieval scores the Stage-2
-  gated composition and leave-one-subject-out retrieval scores Stage-1 outputs.
-  NSD and TVSD have their own evaluators, described in the dataset guides.
-- CSLS uses k = 2 and takes its neighbours from the test set, so it is
-  transductive. Raw scores are the primary comparison.
-- Visual targets extracted on a different machine can differ from ours in the
-  last digits, which can move results slightly.
-
-## Citation
+If BHA is useful for your research, please cite the paper and consider giving the repository a ⭐.
 
 ```bibtex
 @misc{li2026bha,
-  title         = {Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding},
-  author        = {Dongyang Li and Peng Jiang and Jiayu Zuo and Chen Wei and Mei Wang and Liyuan Wang and Xiaoxuan Jia and Quanying Liu},
+  title         = {Beyond Hierarchical Alignment: Distilling Teacher Diversity
+                   for Brain Visual Decoding},
+  author        = {Dongyang Li and Peng Jiang and Jiayu Zuo and Chen Wei and
+                   Mei Wang and Liyuan Wang and Xiaoxuan Jia and Quanying Liu},
   year          = {2026},
   eprint        = {2611.36444},
   archivePrefix = {arXiv},
@@ -232,14 +207,23 @@ tests/             unit tests
 }
 ```
 
-## License
+## 🙏 Acknowledgements
+
+BHA stands on open data and open models. We thank the teams behind them.
+
+- **Datasets** · [THINGS-EEG2](https://osf.io/3jk45/), [THINGS-MEG](https://openneuro.org/datasets/ds004212), [NSD](https://naturalscenesdataset.org/) and [TVSD](https://gin.g-node.org/paolo_papale/TVSD), with images from the [THINGS](https://things-initiative.org/) database and [COCO](https://cocodataset.org/)
+- **Vision teachers** · [OpenCLIP](https://github.com/mlfoundations/open_clip), [DFN](https://arxiv.org/abs/2309.17425), [MAE](https://github.com/facebookresearch/mae) and [DINOv2](https://github.com/facebookresearch/dinov2)
+- **Image generation** · [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo), [IP-Adapter](https://github.com/tencent-ailab/IP-Adapter) and [Diffusers](https://github.com/huggingface/diffusers)
+- **Evaluation protocol on NSD** · [MindEye2](https://github.com/MedARC-AI/MindEyeV2)
+
+## ⚖️ License
 
 BHA is released under the [MIT License](LICENSE). A few files adapt code from
 other projects and keep the upstream terms; they are listed in
 [licenses/third_party_notices.md](licenses/third_party_notices.md).
 
-## Acknowledgements
-
-BHA builds on the THINGS-EEG2, THINGS-MEG, NSD and TVSD datasets and on
-OpenCLIP, DFN, MAE, DINOv2, SDXL-Turbo, IP-Adapter and Diffusers. We thank
-their authors for making them available.
+<p align="center">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-475569?style=flat-square&logo=python&logoColor=white&labelColor=64748b" height="22">&nbsp;
+  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-CUDA-475569?style=flat-square&logo=pytorch&logoColor=white&labelColor=64748b" height="22">&nbsp;
+  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-475569?style=flat-square&labelColor=64748b" height="22">
+</p>
