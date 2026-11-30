@@ -8,11 +8,12 @@
 <sup>1</sup>Tsinghua University · <sup>2</sup>Omni-Intelligence · <sup>3</sup>Southern University of Science and Technology<br>
 <sup>†</sup>Corresponding authors
 
+[![arXiv](https://img.shields.io/badge/arXiv-2611.36444-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.36444)
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
 [![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
-**One brain encoder, four vision teachers: images retrieved and reconstructed from EEG, MEG, fMRI and spiking activity.**
+**One brain encoder, four vision teachers: images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
 
 </div>
 
@@ -33,7 +34,7 @@
 </p>
 
 <p align="center">
-  <b>87.0% Top-1 from EEG (200-way) · 55.6% from MEG (200-way) · 92.9% from fMRI (300-way) · 100% from spiking activity (100-way)</b><br>
+  <b>87.0% Top-1 from EEG (200-way) · 55.6% from MEG (200-way) · 92.9% from fMRI (300-way) · 100% from MUA (100-way)</b><br>
   <sub>Raw cosine scores. THINGS-EEG2 and THINGS-MEG within participant, NSD joint 8-subject model, TVSD zero-shot split.</sub>
 </p>
 
@@ -83,8 +84,8 @@ tests on a participant never seen in training.
 DMSA is the strongest earlier method in the first three settings. On MEG LOSO
 every method stays close to chance; the best earlier
 results are 5.4 Top-1 (MBP) and 15.9 Top-5 (LVBP). CSLS takes its neighbours from the test set,
-so it is transductive; raw scores are the primary comparison. The paper
-compares against nine methods.
+so it is transductive; raw scores are the primary comparison. The
+[paper](https://arxiv.org/abs/2611.36444) compares against nine methods.
 
 ### Reconstruction on THINGS-EEG2
 
@@ -220,9 +221,11 @@ tests/             unit tests
 
 ```bibtex
 @article{li2026bha,
-  title  = {Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding},
-  author = {Li, Dongyang and Jiang, Peng and Zuo, Jiayu and Wei, Chen and Wang, Mei and Wang, Liyuan and Jia, Xiaoxuan and Liu, Quanying},
-  year   = {2026}
+  title   = {Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding},
+  author  = {Li, Dongyang and Jiang, Peng and Zuo, Jiayu and Wei, Chen and Wang, Mei and Wang, Liyuan and Jia, Xiaoxuan and Liu, Quanying},
+  journal = {arXiv preprint arXiv:2611.36444},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2611.36444}
 }
 ```
 

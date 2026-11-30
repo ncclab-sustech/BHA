@@ -11,6 +11,11 @@ requires-python = ">=3.10"
 license = {file = "LICENSE"}
 dynamic = ["dependencies"]
 
+[project.urls]
+Paper = "https://arxiv.org/abs/2611.36444"
+Homepage = "https://ncclab-sustech.github.io/BHA-project-page/"
+Repository = "https://github.com/ncclab-sustech/BHA"
+
 [project.scripts]
 bha = "bha.cli:main"
 
