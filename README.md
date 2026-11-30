@@ -11,6 +11,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2611.36444-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.36444)
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
+[![Demo](https://img.shields.io/badge/Demo-Hugging_Face-ffb000?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/LidongYang/BHA)
 [![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
 **One brain encoder, four vision teachers: images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
@@ -65,7 +66,7 @@ image generator.
 - [x] Method, preprocessing, feature extraction, training and evaluation code
   for THINGS-EEG2, THINGS-MEG, NSD and TVSD
 - [ ] Pretrained checkpoints and cached visual targets
-- [ ] Interactive demo
+- [x] [Interactive demo](https://huggingface.co/spaces/LidongYang/BHA): rankings, recordings and reconstructions for held-out test images
 
 ## Results
 
