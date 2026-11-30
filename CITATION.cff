@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "BHA: Beyond Hierarchical Alignment"
+type: software
+license: MIT
+repository-code: "https://github.com/ncclab-sustech/BHA"
+url: "https://ncclab-sustech.github.io/BHA-project-page/"
+authors:
+  - family-names: Li
+    given-names: Dongyang
+  - family-names: Jiang
+    given-names: Peng
+  - family-names: Zuo
+    given-names: Jiayu
+  - family-names: Wei
+    given-names: Chen
+  - family-names: Wang
+    given-names: Mei
+  - family-names: Wang
+    given-names: Liyuan
+  - family-names: Jia
+    given-names: Xiaoxuan
+  - family-names: Liu
+    given-names: Quanying
+preferred-citation:
+  type: article
+  title: "Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding"
+  authors:
+    - family-names: Li
+      given-names: Dongyang
+    - family-names: Jiang
+      given-names: Peng
+    - family-names: Zuo
+      given-names: Jiayu
+    - family-names: Wei
+      given-names: Chen
+    - family-names: Wang
+      given-names: Mei
+    - family-names: Wang
+      given-names: Liyuan
+    - family-names: Jia
+      given-names: Xiaoxuan
+    - family-names: Liu
+      given-names: Quanying
+  journal: "arXiv preprint arXiv:2611.36444"
+  year: 2026
+  url: "https://arxiv.org/abs/2611.36444"
+  identifiers:
+    - type: other
+      value: "arXiv:2611.36444"
+      description: "arXiv identifier"
