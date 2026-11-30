@@ -140,10 +140,10 @@ Every dataset supports retrieval and reconstruction through the same two launche
 
 | Dataset | Recording | Protocols | Guide |
 |:--|:--|:--|:--|
-| [THINGS-EEG2](https://osf.io/3jk45/) | EEG · 10 participants | within-subject · leave-one-subject-out | [Reproduction](docs/reproduction.md) |
-| [THINGS-MEG](https://openneuro.org/datasets/ds004212) | MEG · 4 participants | within-subject · leave-one-subject-out | [Reproduction](docs/reproduction.md) |
-| [NSD](https://naturalscenesdataset.org/) | 7T fMRI · 8 subjects | joint 8-subject model · MindEye2 protocol | [NSD guide](docs/datasets/nsd.md) |
-| [TVSD](https://gin.g-node.org/paolo_papale/TVSD) | Macaque MUA · 2 animals | zero-shot split · official split | [TVSD guide](docs/datasets/tvsd.md) |
+| [THINGS&#8209;EEG2](https://osf.io/3jk45/) | EEG, 10&nbsp;participants | within-subject, leave-one-subject-out | [Reproduction](docs/reproduction.md) |
+| [THINGS&#8209;MEG](https://openneuro.org/datasets/ds004212) | MEG, 4&nbsp;participants | within-subject, leave-one-subject-out | [Reproduction](docs/reproduction.md) |
+| [NSD](https://naturalscenesdataset.org/) | 7T&nbsp;fMRI, 8&nbsp;subjects | joint 8-subject model, MindEye2 protocol | [NSD&nbsp;guide](docs/datasets/nsd.md) |
+| [TVSD](https://gin.g-node.org/paolo_papale/TVSD) | Macaque&nbsp;MUA, 2&nbsp;animals | zero-shot split, official split | [TVSD&nbsp;guide](docs/datasets/tvsd.md) |
 
 No recordings, stimuli or pretrained weights are distributed here. Each guide says what to download and where to place it.
 
