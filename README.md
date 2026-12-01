@@ -41,7 +41,7 @@
 
 ## ✨ Highlights
 
-- 🧠 **One encoder, four kinds of recording.** The same BrainViT backbone and the same two launch commands cover scalp EEG, MEG, 7T fMRI and macaque multi-unit activity.
+- 🧠 **One recipe for four kinds of recording.** The same BrainViT architecture and the same two launch commands apply to scalp EEG, MEG, 7T fMRI and macaque multi-unit activity. A separate model is trained for each.
 - 🎓 **Teachers kept apart, not averaged.** OpenCLIP, DFN, MAE and DINOv2 each get their own prediction space on the shared backbone, and a learned gate composes their matching scores.
 - 🖼️ **Retrieval and reconstruction from one backbone.** Two adapters predict the native conditions of a frozen SDXL-Turbo. The generator is never fine-tuned.
 
