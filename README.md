@@ -41,21 +41,9 @@
 
 ## ✨ Highlights
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.png">
-    <img src="assets/results-light.png" alt="Brain-to-image retrieval Top-1 with raw cosine scores. EEG: 87.0%, 200-way, THINGS-EEG2 within participant. MEG: 55.6%, 200-way, THINGS-MEG within participant. fMRI: 92.9%, 300-way, NSD joint 8-subject model. MUA: 100%, 100-way, TVSD zero-shot split." width="100%">
-  </picture>
-</div>
-
-<p align="center">
-  <sub>Brain-to-image retrieval with raw cosine scores, no test-time rescoring. Every setting is in the <a href="https://arxiv.org/abs/2611.36444">paper</a> and the <a href="https://ncclab-sustech.github.io/BHA-project-page/report.html">technical report</a>.</sub>
-</p>
-
 - 🧠 **One encoder, four kinds of recording.** The same BrainViT backbone and the same two launch commands cover scalp EEG, MEG, 7T fMRI and macaque multi-unit activity.
 - 🎓 **Teachers kept apart, not averaged.** OpenCLIP, DFN, MAE and DINOv2 each get their own prediction space on the shared backbone, and a learned gate composes their matching scores.
 - 🖼️ **Retrieval and reconstruction from one backbone.** Two adapters predict the native conditions of a frozen SDXL-Turbo. The generator is never fine-tuned.
-- 🔁 **One command per experiment.** Feature extraction, training, evaluation and summaries run through the `bha` command line, with `--dry-run` and `--smoke` modes for a quick check.
 
 <div align="center">
   <img src="assets/teaser.jpg" alt="Twenty THINGS-EEG2 test images (rows labelled Seen) and the images BHA reconstructs from the EEG recorded while a participant looked at them (rows labelled Decoded from EEG)" width="100%">
@@ -159,6 +147,8 @@ bha run-reconstruction --dataset tvsd --seeds 42 43 44 --gpus 0 1
 ```
 
 Each stage is also a command of its own: `bha pretrain`, `bha train-retrieval`, `bha evaluate-retrieval`, `bha train-semantic`, `bha train-spatial`, `bha reconstruct` and `bha evaluate-reconstruction`.
+
+Results for every setting are in the [paper](https://arxiv.org/abs/2611.36444) and the [technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html); the [demo](https://huggingface.co/spaces/LidongYang/BHA) shows them image by image.
 
 ## 📚 Documentation
 
