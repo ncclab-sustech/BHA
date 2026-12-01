@@ -41,8 +41,8 @@
 
 ## ✨ Highlights
 
-- 🧠 **One recipe for four kinds of recording.** The same BrainViT architecture and the same two launch commands apply to scalp EEG, MEG, 7T fMRI and macaque multi-unit activity. A separate model is trained for each.
-- 🎓 **Teachers kept apart, not averaged.** OpenCLIP, DFN, MAE and DINOv2 each get their own prediction space on the shared backbone, and a learned gate composes their matching scores.
+- 🎓 **Multi-teacher distillation, several views of one image.** OpenCLIP, DFN, MAE and DINOv2 each describe a picture differently. BHA distils all four into the brain encoder and keeps them apart instead of fusing them into one target: each teacher gets its own prediction space, and a learned gate composes their matching scores.
+- 🔍 **Interpretable brain–AI alignment.** Every teacher-specific expert keeps its own output, so the model can be read expert by expert: which visual representation a recording carries, when it arrives and which part of cortex it is read from. See the [insights](https://ncclab-sustech.github.io/BHA-project-page/#insights) on the project page.
 - 🖼️ **Retrieval and reconstruction from one backbone.** Two adapters predict the native conditions of a frozen SDXL-Turbo. The generator is never fine-tuned.
 
 <div align="center">
@@ -124,7 +124,7 @@ bha summarize reconstruction --root $BHA_OUTPUT_ROOT/runs/reconstruction/things-
 
 ## 🧪 Experiments
 
-Every dataset supports retrieval and reconstruction through the same two launchers.
+Every dataset supports retrieval and reconstruction through the same two launchers. A separate model is trained for each dataset.
 
 | Dataset | Recording | Protocols | Guide |
 |:--|:--|:--|:--|
