@@ -59,29 +59,13 @@
 
 ## 🔬 Method
 
-Brain decoding usually aligns neural recordings with the features of one pretrained
-vision model, or with several models fused into a single target. BHA keeps the
-teachers apart. It learns a shared brain–visual alignment and, on the same brain
-backbone, one prediction space per teacher, then composes their matching scores
-with learned weights. The same backbone drives image reconstruction through
-semantic and spatial adapters that predict the native conditions of a frozen
-image generator.
-
 <div align="center">
   <img src="assets/framework.png" alt="BHA framework. (a) BrainViT encoder. (b) Stage 1 pretrains BrainViT against a fusion of four frozen teachers; Stage 2 freezes it and trains routed teacher-specific experts and a shared expert whose scores are composed by a gate. (c) Reconstruction: adapters on the frozen BrainViT predict the IP-Adapter condition and the VAE latent of a frozen SDXL generator." width="100%">
 </div>
 
-- **Stage 1** jointly trains the brain encoder (BrainViT) and a fused visual
-  target from four teachers: OpenCLIP ViT-H/14, DFN, MAE and DINOv2.
-- **Stage 2** freezes the backbone and trains teacher-specific readouts. At test
-  time the shared score and the teacher scores are combined by a learned gate and
-  learned teacher weights.
-- **Reconstruction** trains a semantic adapter (OpenCLIP image embedding, used
-  through IP-Adapter) and a spatial adapter (SDXL-VAE latent) on the frozen
-  backbone. The generator is not fine-tuned. Optional training-free guidance
-  pulls the sample toward the predicted VAE latent.
-
-[docs/architecture.md](docs/architecture.md) maps each stage to its modules.
+<p align="center">
+  <sub>(a) The BrainViT encoder. (b) Pretraining and multi-teacher distillation. (c) Reconstruction with a frozen image generator. Details are in the <a href="https://arxiv.org/abs/2611.36444">paper</a> and the <a href="https://ncclab-sustech.github.io/BHA-project-page/report.html">technical report</a>.</sub>
+</p>
 
 ## 🚀 Release
 
