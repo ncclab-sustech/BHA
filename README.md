@@ -17,8 +17,8 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2611.36444-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.36444)
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
-[![Demo](https://img.shields.io/badge/Demo-Hugging_Face-ffb000?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/LidongYang/BHA)
-[![Models](https://img.shields.io/badge/Models-Hugging_Face-ff9d00?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/LidongYang/BHA)
+[![Demo](https://img.shields.io/badge/Demo-ffb000?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/LidongYang/BHA)
+[![Models](https://img.shields.io/badge/Models-ff7a00?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/LidongYang/BHA)
 
 **One brain encoder, four vision teachers.<br>Images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
 
