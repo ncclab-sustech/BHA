@@ -183,6 +183,42 @@ If BHA is useful for your research, please cite the paper and consider giving th
 }
 ```
 
+BHA builds on our earlier work:
+
+```bibtex
+@inproceedings{li2026mindpilot,
+  title     = {MindPilot: Closed-loop Visual Stimulation Optimization for
+               Brain Modulation with {EEG}-guided Diffusion},
+  author    = {Dongyang Li and Kunpeng Xie and Mingyang Wu and Yiwei Kong and
+               Jiahua Tang and Haoyang Qin and Chen Wei and Quanying Liu},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2602.10552}
+}
+
+@inproceedings{li2025brainflora,
+  title     = {BrainFLORA: Uncovering Brain Concept Representation via
+               Multimodal Neural Embeddings},
+  author    = {Dongyang Li and Haoyang Qin and Mingyang Wu and Chen Wei and
+               Quanying Liu},
+  booktitle = {Proceedings of the 33rd ACM International Conference on Multimedia},
+  pages     = {5577--5586},
+  year      = {2025},
+  doi       = {10.1145/3746027.3754996}
+}
+
+@inproceedings{li2024visual,
+  title     = {Visual Decoding and Reconstruction via {EEG} Embeddings
+               with Guided Diffusion},
+  author    = {Dongyang Li and Chen Wei and Shiying Li and Jiachen Zou and
+               Quanying Liu},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {37},
+  pages     = {102822--102864},
+  year      = {2024}
+}
+```
+
 ## 🙏 Acknowledgements
 
 BHA stands on open data and open models. We thank the teams behind them.
