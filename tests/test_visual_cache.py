@@ -27,7 +27,7 @@ class CacheTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_openclip_cache(self.payload,'features_test.pt',image_paths=['b/02.jpg','a/01.jpg'])
     def test_hash_and_training_binding(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);p=root/'features_test.pt';p.write_bytes(b'original')
+            root=Path(tmp).resolve();p=root/'features_test.pt';p.write_bytes(b'original')
             manifest=root/'manifest.json';manifest.write_text(json.dumps({'files':{str(p):{'sha256':hashlib.sha256(b'original').hexdigest()}}}))
             os.environ['BHA_OPENCLIP_MANIFEST']=str(manifest)
             record=capture_cache_manifest();activate_cache_manifest({'openclip_cache_manifest':record})
