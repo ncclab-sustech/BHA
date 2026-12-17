@@ -18,6 +18,7 @@
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
 [![Demo](https://img.shields.io/badge/Demo-Hugging_Face-ffb000?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/LidongYang/BHA)
+[![Models](https://img.shields.io/badge/Models-Hugging_Face-ff9d00?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/LidongYang/BHA)
 
 **One brain encoder, four vision teachers.<br>Images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
 
@@ -37,6 +38,7 @@
 
 ## 📰 News
 
+- **2026-12-17** · 🚀 The code and the [pretrained checkpoints](https://huggingface.co/LidongYang/BHA) are released.
 - **2026-12-17** · 🎉 BHA is accepted to **ICLR 2027**.
 - **2026-11-30** · 🤗 The [interactive demo](https://huggingface.co/spaces/LidongYang/BHA) is live: pick a held-out test image and see what BHA retrieves and reconstructs from EEG, MEG, fMRI and MUA.
 - **2026-11-26** · 📄 The paper is on [arXiv](https://arxiv.org/abs/2611.36444), with a [project page](https://ncclab-sustech.github.io/BHA-project-page/) and a [technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html).
@@ -88,10 +90,10 @@ image generator.
 | **Code** · preprocessing, feature extraction, training and evaluation for all four datasets | ![Released](https://img.shields.io/badge/Released-2ea44f?style=for-the-badge) |
 | **[Interactive demo](https://huggingface.co/spaces/LidongYang/BHA)** · rankings, recordings and reconstructions for held-out test images | [![Live](https://img.shields.io/badge/Live-2ea44f?style=for-the-badge)](https://huggingface.co/spaces/LidongYang/BHA) |
 | **[Paper](https://arxiv.org/abs/2611.36444)**, **[project page](https://ncclab-sustech.github.io/BHA-project-page/)** and **[technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html)** | ![Online](https://img.shields.io/badge/Online-2ea44f?style=for-the-badge) |
-| **Pretrained checkpoints** and cached visual targets on 🤗 Hugging Face | ![Coming soon](https://img.shields.io/badge/Coming_soon-bf8700?style=for-the-badge) |
+| **[Pretrained checkpoints](https://huggingface.co/LidongYang/BHA)** on 🤗 Hugging Face · seed-42 models for THINGS-EEG2, NSD and TVSD | [![Released](https://img.shields.io/badge/Released-2ea44f?style=for-the-badge)](https://huggingface.co/LidongYang/BHA) |
 
 > [!NOTE]
-> The checkpoints are not public yet. [docs/checkpoints.md](docs/checkpoints.md) already describes their layout and the commands that evaluate a downloaded copy.
+> [docs/checkpoints.md](docs/checkpoints.md) gives the layout of the checkpoints and one command that evaluates each downloaded model.
 
 ## ⚡ Quick start
 
@@ -135,7 +137,7 @@ Every dataset supports retrieval and reconstruction through the same two launche
 | [NSD](https://naturalscenesdataset.org/) | 7T&nbsp;fMRI, 8&nbsp;subjects | joint 8-subject model, MindEye2 protocol | [NSD&nbsp;guide](docs/datasets/nsd.md) |
 | [TVSD](https://gin.g-node.org/paolo_papale/TVSD) | Macaque&nbsp;MUA, 2&nbsp;animals | zero-shot split, official split | [TVSD&nbsp;guide](docs/datasets/tvsd.md) |
 
-No recordings, stimuli or pretrained weights are distributed here. Each guide says what to download and where to place it.
+No recordings, stimuli or weights of the frozen vision models are distributed here. Each guide says what to download and where to place it.
 
 NSD and TVSD add one preparation step (`bha prepare-nsd`, `bha prepare-tvsd`), then use the same launchers:
 

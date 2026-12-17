@@ -37,7 +37,10 @@ from bha.data import nsd as nsd_mode
 from bha.data import tvsd as tvsd_mode
 from bha.models.encoders.atms import extract_id_from_string
 from bha.models.encoders.encoder_factory import build_encoder
-from bha.models.priors import build_prior, build_cascade_bridge, EmbeddingDataset, CascadeEmbeddingDataset
+from bha.models.priors import (
+    build_prior, build_cascade_bridge, EmbeddingDataset, CascadeEmbeddingDataset,
+    BRIDGE_PRIOR_TYPES, BRIDGE_PRIOR_UNAVAILABLE,
+)
 from bha.models.priors.network import EMA as EncoderEMA
 
 
@@ -2458,15 +2461,17 @@ def main():
                         help='Force re-run Stage 2 even if hypernet/best.pth exists.')
 
     # ── Prior type / architecture selection ──
-    parser.add_argument('--prior_type', type=str, default='bridge',
+    parser.add_argument('--prior_type', type=str, default='diffusion',
                         choices=['diffusion', 'bridge', 'cascade_bridge'],
-                        help='Prior type: "diffusion" (DDPM baseline), "bridge" (Schrödinger Bridge), '
-                             'or "cascade_bridge" (Diffusion → Bridge refinement)')
+                        help='Prior type. Only "diffusion" (DDPM) can be trained in this release; '
+                             '"bridge" and "cascade_bridge" are accepted so that encoder-only runs '
+                             '(--encoder_only_ratio 1.0) keep the arguments of the original runs, '
+                             'and stop with an explanation if a prior would be built.')
     parser.add_argument('--prior_arch', type=str, default='mlp_small',
                         choices=['mlp_small', 'mlp_wide', 'concat', 'dit', 'crossattn', 'hybrid'],
                         help='Prior network architecture')
     parser.add_argument('--use_ema', action='store_true',
-                        help='Enable EMA for prior (improves sampling quality, as in I2SB)')
+                        help='Enable EMA for prior (improves sampling quality)')
     parser.add_argument('--ema_decay', type=float, default=0.999,
                         help='EMA decay factor')
     parser.add_argument('--encoder_ema', action='store_true',
@@ -2490,7 +2495,7 @@ def main():
     parser.add_argument('--bridge_interval', type=int, default=1000,
                         help='Number of bridge timesteps (bridge only)')
     parser.add_argument('--bridge_beta_max', type=float, default=20.0,
-                        help='Maximum beta for bridge schedule (bridge only, default 20.0 matches I2SB)')
+                        help='Maximum beta for bridge schedule (bridge only, default 20.0)')
     parser.add_argument('--bridge_ot_ode', action='store_true',
                         help='Use deterministic OT path instead of stochastic bridge')
     parser.add_argument('--x1_noise_std', type=float, default=0.0,
@@ -4421,6 +4426,8 @@ def main():
         pipe = None
         print(f"  Prior:           SKIPPED (encoder_only_ratio=1.0, Phase 2 never runs)")
     else:
+        if args.prior_type in BRIDGE_PRIOR_TYPES:
+            raise NotImplementedError(BRIDGE_PRIOR_UNAVAILABLE)
         pipe = build_prior(
             effective_prior_type,
             prior_arch=args.prior_arch,
