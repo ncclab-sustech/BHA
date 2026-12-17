@@ -13,6 +13,7 @@
 <sup>1</sup>Tsinghua University · <sup>2</sup>Omni-Intelligence · <sup>3</sup>Southern University of Science and Technology<br>
 <sup>†</sup>Corresponding authors
 
+![ICLR 2027](https://img.shields.io/badge/ICLR-2027-0b5fff?style=for-the-badge)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.36444-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.36444)
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
@@ -36,6 +37,7 @@
 
 ## 📰 News
 
+- **2026-12-17** · 🎉 BHA is accepted to **ICLR 2027**.
 - **2026-11-30** · 🤗 The [interactive demo](https://huggingface.co/spaces/LidongYang/BHA) is live: pick a held-out test image and see what BHA retrieves and reconstructs from EEG, MEG, fMRI and MUA.
 - **2026-11-26** · 📄 The paper is on [arXiv](https://arxiv.org/abs/2611.36444), with a [project page](https://ncclab-sustech.github.io/BHA-project-page/) and a [technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html).
 
@@ -184,16 +186,14 @@ tests/             unit tests
 If BHA is useful for your research, please cite the paper and consider giving the repository a ⭐.
 
 ```bibtex
-@misc{li2026bha,
-  title         = {Beyond Hierarchical Alignment: Distilling Teacher Diversity
-                   for Brain Visual Decoding},
-  author        = {Dongyang Li and Peng Jiang and Jiayu Zuo and Chen Wei and
-                   Mei Wang and Liyuan Wang and Xiaoxuan Jia and Quanying Liu},
-  year          = {2026},
-  eprint        = {2611.36444},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CV},
-  url           = {https://arxiv.org/abs/2611.36444}
+@inproceedings{li2027bha,
+  title     = {Beyond Hierarchical Alignment: Distilling Teacher Diversity
+               for Brain Visual Decoding},
+  author    = {Dongyang Li and Peng Jiang and Jiayu Zuo and Chen Wei and
+               Mei Wang and Liyuan Wang and Xiaoxuan Jia and Quanying Liu},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2611.36444}
 }
 ```
 
