@@ -23,7 +23,7 @@ authors:
   - family-names: Liu
     given-names: Quanying
 preferred-citation:
-  type: article
+  type: conference-paper
   title: "Beyond Hierarchical Alignment: Distilling Teacher Diversity for Brain Visual Decoding"
   authors:
     - family-names: Li
@@ -42,8 +42,9 @@ preferred-citation:
       given-names: Xiaoxuan
     - family-names: Liu
       given-names: Quanying
-  journal: "arXiv preprint arXiv:2611.36444"
-  year: 2026
+  collection-title: "International Conference on Learning Representations (ICLR)"
+  collection-type: proceedings
+  year: 2027
   url: "https://arxiv.org/abs/2611.36444"
   identifiers:
     - type: other
