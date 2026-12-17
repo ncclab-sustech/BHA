@@ -13,7 +13,7 @@
 <sup>1</sup>Tsinghua University · <sup>2</sup>Omni-Intelligence · <sup>3</sup>Southern University of Science and Technology<br>
 <sup>†</sup>Corresponding authors
 
-![ICLR 2027](https://img.shields.io/badge/ICLR-2027-0b5fff?style=for-the-badge)
+[![ICLR 2027](https://img.shields.io/badge/ICLR-2027-0b5fff?style=for-the-badge)](https://openreview.net/forum?id=YXMCrebFiU)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.36444-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.36444)
 [![Project Page](https://img.shields.io/badge/Project_Page-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/)
 [![Technical Report](https://img.shields.io/badge/Technical_Report-8250df?style=for-the-badge&logo=readthedocs&logoColor=white)](https://ncclab-sustech.github.io/BHA-project-page/report.html)
