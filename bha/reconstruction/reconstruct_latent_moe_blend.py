@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 from collections import OrderedDict
 from pathlib import Path
 
@@ -26,7 +25,10 @@ from bha.models.reconstruction.task_adapters import (
 from bha.models.reconstruction.joint_blend import JointBlendReconstruction
 from bha.reconstruction.pipelines.sdxl import Generator4Embeds
 from bha.data.things_eeg2 import EEGDataset
-from bha.reconstruction.reconstruct_blend import run_blended_denoising
+from bha.reconstruction.reconstruct_blend import (
+    denoising_step_count,
+    run_blended_denoising,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -411,7 +413,7 @@ def main() -> None:
     )
     pipe = generator.pipe
     noise_generator = torch.Generator(device=args.device).manual_seed(args.seed)
-    n_high_level_steps = int(math.ceil(args.alpha * args.sdxl_steps))
+    n_high_level_steps = denoising_step_count(args.alpha, args.sdxl_steps)
     labels = class_names(args.test_images)
     generated_dir = args.output_dir / "generated_imgs"
     generated_dir.mkdir(parents=True, exist_ok=True)
@@ -429,7 +431,7 @@ def main() -> None:
                 .unsqueeze(1)
                 .to(args.device, dtype=torch.float16),
                 vae_latents[start:end].to(args.device, dtype=torch.float16),
-                n_vae_steps=n_high_level_steps,
+                n_denoise_steps=n_high_level_steps,
                 num_inference_steps=args.sdxl_steps,
                 generator=noise_generator,
             )

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +27,7 @@ from bha.models.reconstruction.fusion_adapter import (
     extract_fusion_condition,
 )
 from bha.models.reconstruction.joint_blend import JointBlendReconstruction
+from bha.reconstruction.reconstruct_blend import denoising_step_count
 from bha.reconstruction.reconstruct_latent_moe_blend import build_model, class_names
 
 
@@ -403,7 +403,7 @@ def main() -> None:
         labels = labels[: args.max_classes]
     generated_dir = args.output_dir / "generated_imgs"
     generated_dir.mkdir(parents=True, exist_ok=True)
-    n_high_steps = int(math.ceil(high_level_strength * args.sdxl_steps))
+    n_high_steps = denoising_step_count(high_level_strength, args.sdxl_steps)
     noise_generator = torch.Generator(device=args.device).manual_seed(args.seed)
     for round_index in range(args.num_gen_per_class):
         print(
