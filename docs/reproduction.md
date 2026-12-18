@@ -149,7 +149,7 @@ THINGS-EEG2 steps per subject (`<output-root>/seed<S>/<subject>/`):
 |---|---|
 | `semantic` | `python -m bha.training.reconstruction.semantic --base-checkpoint <three_stage/grouped/best_raw_top1.pt> --openclip-readout-arch frozen_calibrator --openclip-lora-placement last_transformer --vae-readout-arch posterior_grid --high-epochs 200 --low-epochs 300 --seed 42 ...` |
 | `spatial` | `python -m bha.training.reconstruction.spatial --base-checkpoint semantic/best.pt --phase a --epochs 120 ...`, then `--phase b --epochs 80 --init-pyramid-checkpoint phase_a/best.pt` |
-| `generate` | `python -m bha.reconstruction.sdxl --config reconstruction_config.json --brain-checkpoint semantic/best.pt --pyramid-checkpoint phase_b/best.pt` (SDXL-Turbo, IP-Adapter scale 1.5, VAE strength 0.25, 3 images per test image) |
+| `generate` | `python -m bha.reconstruction.sdxl --config reconstruction_config.json --brain-checkpoint semantic/best.pt --pyramid-checkpoint phase_b/best.pt` (SDXL-Turbo, IP-Adapter scale 1.5, VAE strength 0.25, which is α = 0.75 in the paper: noise is added to the predicted latent and the last 3 of 5 denoising steps run; 3 images per test image) |
 | `evaluate` | `python -m bha.evaluation.reconstruction.evaluate_directory --generated-dir reconstruction/pyramid/generated_imgs --test-images <test_images>` (PixCorr, SSIM, AlexNet(2), AlexNet(5), Inception, CLIP, EffNet-B, SwAV) |
 | `guidance` | `python -m bha.reconstruction.training_free_reconstruction_guidance extract|generate --arm vae --step-fraction 0.02 --batch-size 1`, then the evaluator on `guidance/<subject>/vae/generated_imgs` |
 

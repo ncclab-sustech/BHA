@@ -8,7 +8,6 @@ from bha.paths import MODELS_ROOT as _BHA_MODELS
 
 import argparse
 import json
-import math
 from pathlib import Path
 
 import torch
@@ -17,6 +16,7 @@ from bha.reconstruction.reconstruct_fusion_adapter_blend import (
     build_pipeline,
     run_dual_blended_denoising,
 )
+from bha.reconstruction.reconstruct_blend import denoising_step_count
 from bha.reconstruction.reconstruct_latent_moe_blend import class_names
 from bha.data import dataset_switch
 from bha.data import nsd as nsd_mode
@@ -192,10 +192,10 @@ def main() -> None:
         "high_level_strength": 1.0 - args.vae_strength,
         "sdxl_steps": args.sdxl_steps,
         "effective_high_level_steps": args.high_level_steps,
-        "inferred_high_level_steps": int(
-            math.ceil((1.0 - args.vae_strength) * args.sdxl_steps)
+        "inferred_high_level_steps": denoising_step_count(
+            1.0 - args.vae_strength, args.sdxl_steps
         ),
-        "high_level_step_rule": "explicit historical Diffusers img2img match",
+        "high_level_step_rule": "explicit count; equals the floor rule when the two agree",
         "guidance_scale": args.guidance_scale,
         "prompt": args.prompt,
         "negative_prompt": args.negative_prompt,

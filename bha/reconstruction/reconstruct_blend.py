@@ -12,6 +12,7 @@ semantic guidance throughout.  Alpha controls the blend:
   α=1.0 → pure high-level IP-Adapter generation from Gaussian noise
 """
 
+import math
 import os
 import argparse
 import warnings
@@ -71,24 +72,39 @@ def load_test_texts(img_dir_test):
     return folders
 
 
+def denoising_step_count(alpha: float, total_steps: int) -> int:
+    """Number of scheduler steps that run for the mixing parameter ``alpha``.
+
+    ``k = floor(alpha * total_steps)``, the rule of the paper and of Diffusers
+    img2img with ``strength = alpha``.  The last ``k`` steps of the schedule
+    run, and the predicted latent receives the noise scale of the first of
+    them, so the noise level and the step count are one setting:
+    ``alpha = 0`` decodes the predicted latent as it is, ``alpha = 1`` starts
+    from noise.  The small offset absorbs floating-point error in
+    ``1 - vae_strength`` (``(1 - 0.8) * 5`` evaluates to ``0.9999999999999998``).
+    """
+    steps = int(math.floor(alpha * total_steps + 1e-9))
+    return max(0, min(total_steps, steps))
+
+
 def run_blended_denoising(pipe, ip_embeds_batch, vae_latent_batch,
-                          n_vae_steps=2, num_inference_steps=4,
+                          n_denoise_steps=2, num_inference_steps=4,
                           vae_scaling_factor=0.13025,
                           use_pre_projected_tokens=False,
                           generator=None):
     """Custom denoising loop that initialises from VAE latents.
 
     Instead of starting from pure Gaussian noise, we add noise to the VAE
-    latent at the timestep corresponding to (total - n_vae_steps), then
+    latent at the timestep corresponding to (total - n_denoise_steps), then
     denoise from that point with IP-Adapter semantic guidance.
 
-    n_vae_steps == 0          → no denoising; directly decode the VAE latent
+    n_denoise_steps == 0          → no denoising; directly decode the VAE latent
                                   (pure low-level reconstruction, IP-Adapter
                                   contribution is zero).
-    0 < n_vae_steps < total   → noise the VAE latent to an intermediate
+    0 < n_denoise_steps < total   → noise the VAE latent to an intermediate
                                   timestep and denoise the remaining steps
                                   with IP-Adapter guidance.
-    n_vae_steps == total      → discard the VAE latent, start from Gaussian
+    n_denoise_steps == total      → discard the VAE latent, start from Gaussian
                                   noise, and run the full IP-Adapter schedule.
 
     Args:
@@ -111,16 +127,16 @@ def run_blended_denoising(pipe, ip_embeds_batch, vae_latent_batch,
 
     scaled_vae = (vae_latent_batch * vae_scaling_factor).to(dtype=dtype)
 
-    if n_vae_steps <= 0:
+    if n_denoise_steps <= 0:
         latents = scaled_vae
         timesteps = all_timesteps[S:]
-    elif n_vae_steps >= S:
+    elif n_denoise_steps >= S:
         latents = torch.randn(scaled_vae.shape, generator=generator,
                               device=device, dtype=dtype)
         latents = latents * pipe.scheduler.init_noise_sigma
         timesteps = all_timesteps
     else:
-        start_idx = S - n_vae_steps
+        start_idx = S - n_denoise_steps
         start_t = all_timesteps[start_idx]
         noise = torch.randn(scaled_vae.shape, generator=generator,
                             device=device, dtype=dtype)
@@ -467,7 +483,7 @@ def main():
     gen_dir = os.path.join(args.output_dir, f'generated_imgs_{tag}')
     os.makedirs(gen_dir, exist_ok=True)
 
-    n_vae_steps = int(np.ceil(alpha * args.sdxl_steps))
+    n_denoise_steps = denoising_step_count(alpha, args.sdxl_steps)
     N = len(hl_embeds)
 
     vae_latents_fp16 = vae_latents.to(device=device, dtype=torch.float16)
@@ -477,7 +493,7 @@ def main():
     sdxl_noise_gen = torch.Generator(device=device).manual_seed(args.seed)
 
     print(f"\n[Blend α={alpha}] Generating images "
-          f"(VAE steps: {n_vae_steps}/{args.sdxl_steps})...")
+          f"(denoising steps: {n_denoise_steps}/{args.sdxl_steps})...")
 
     for j in range(args.num_gen_per_class):
         print(f"  SDXL round {j+1}/{args.num_gen_per_class} "
@@ -494,7 +510,7 @@ def main():
 
             images = run_blended_denoising(
                 sdxl_pipe, ip_batch, vae_batch,
-                n_vae_steps=n_vae_steps,
+                n_denoise_steps=n_denoise_steps,
                 num_inference_steps=args.sdxl_steps,
                 use_pre_projected_tokens=(hl_tokens is not None),
                 generator=sdxl_noise_gen,

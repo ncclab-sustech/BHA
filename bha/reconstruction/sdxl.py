@@ -7,7 +7,6 @@ from bha.paths import PROJECT_ROOT as _BHA_ROOT
 
 import argparse
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +24,7 @@ from bha.reconstruction.reconstruct_fusion_adapter_blend import (
     build_pipeline,
     run_dual_blended_denoising,
 )
+from bha.reconstruction.reconstruct_blend import denoising_step_count
 from bha.reconstruction.reconstruct_latent_moe_blend import build_model, class_names
 
 
@@ -181,9 +181,11 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=configured.get("high_level_steps", 3),
         help=(
-            "Explicit denoising-step count. Use this to reproduce Diffusers "
-            "img2img floor rounding exactly (for example strength=.75 and "
-            "five requested steps gives three executed steps)."
+            "Explicit count of denoising steps: the last k steps of the "
+            "schedule run, and the predicted latent gets the noise of the "
+            "first of them. Without it, k = floor((1 - vae_strength) * "
+            "sdxl_steps), as in Diffusers img2img (strength .75 with five "
+            "steps runs three)."
         ),
     )
     parser.add_argument(
@@ -278,8 +280,8 @@ def validate_args(
     unsupported = sorted(set(modes) - VALID_MODES)
     if unsupported:
         raise ValueError(f"Unsupported modes: {unsupported}")
-    inferred_high_steps = int(
-        math.ceil((1.0 - args.vae_strength) * args.sdxl_steps)
+    inferred_high_steps = denoising_step_count(
+        1.0 - args.vae_strength, args.sdxl_steps
     )
     n_high_steps = (
         inferred_high_steps
@@ -672,9 +674,9 @@ def main() -> None:
         "effective_high_level_steps": n_high_steps,
         "inferred_high_level_steps": inferred_high_steps,
         "high_level_step_rule": (
-            "ceil((1-vae_strength)*sdxl_steps)"
+            "floor((1-vae_strength)*sdxl_steps)"
             if args.high_level_steps is None
-            else "explicit historical Diffusers img2img match"
+            else "explicit count; equals the floor rule when the two agree"
         ),
         "ip_scale": args.ip_scale,
         "fusion_scale": args.fusion_scale,
