@@ -1,6 +1,6 @@
 # Third-party notices
 
-BHA is released under the MIT License (`LICENSE` in the repository root). The
+BHA is released under the MIT + NO CLAUDE License, MITNC-1.0 (`LICENSE` in the repository root). The
 files below contain or adapt code from other projects. Those portions keep the
 terms of their upstream project; source headers and attributions are retained.
 

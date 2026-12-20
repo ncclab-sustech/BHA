@@ -230,12 +230,14 @@ BHA stands on open data and open models. We thank the teams behind them.
 
 ## ⚖️ License
 
-BHA is released under the [MIT License](LICENSE). A few files adapt code from
-other projects and keep the upstream terms; they are listed in
-[licenses/third_party_notices.md](licenses/third_party_notices.md).
+The code of BHA is released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
+A few files adapt code from other projects and keep the upstream terms; they are
+listed in [licenses/third_party_notices.md](licenses/third_party_notices.md).
+The released weights on Hugging Face ([LidongYang/BHA](https://huggingface.co/LidongYang/BHA))
+stay under the MIT License stated on their model card.
 
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-475569?style=flat-square&logo=python&logoColor=white&labelColor=64748b" height="22">&nbsp;
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-CUDA-475569?style=flat-square&logo=pytorch&logoColor=white&labelColor=64748b" height="22">&nbsp;
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-475569?style=flat-square&labelColor=64748b" height="22">
+  <img alt="License MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-475569?style=flat-square&labelColor=64748b" height="22">
 </p>
