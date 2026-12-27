@@ -105,3 +105,4 @@ dist/
 !/assets/*.png
 !/assets/*.jpg
 !/assets/*.webp
+!/assets/*.svg

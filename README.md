@@ -1,11 +1,12 @@
-<div align="center">
-
+<h1 align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
-  <img src="assets/logo-light.png" alt="BHA" width="168">
-</picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/wordmark-dark.svg">
+  <img src="assets/wordmark-light.svg" alt="BHA" width="230">
+</picture><br>
+Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual Decoding
+</h1>
 
-<h1>Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual Decoding</h1>
+<div align="center">
 
 **Dongyang Li**<sup>1,2,3</sup> · **Peng Jiang**<sup>1</sup> · **Jiayu Zuo**<sup>2,3</sup> · **Chen Wei**<sup>2,3</sup> · **Mei Wang**<sup>1</sup><br>
 **Liyuan Wang**<sup>1,†</sup> · **Xiaoxuan Jia**<sup>1,†</sup> · **Quanying Liu**<sup>2,3,†</sup>
