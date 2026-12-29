@@ -23,7 +23,7 @@ Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual 
 
 **One brain encoder, four vision teachers.<br>Images retrieved and reconstructed from EEG, MEG, fMRI and multi-unit activity (MUA).**
 
-[News](#-news) · [Highlights](#-highlights) · [Method](#-method) · [Release](#-release) · [Quick start](#-quick-start) · [Experiments](#-experiments) · [Docs](#-documentation) · [Citation](#-citation)
+[News](#-news) · [Highlights](#-highlights) · [Method](#-method) · [Release](#-release) · [Quick start](#-quick-start) · [Experiments](#-experiments) · [Evaluation](#-evaluation) · [Docs](#-documentation) · [Citation](#-citation)
 
 </div>
 
@@ -138,6 +138,29 @@ bha run-reconstruction --dataset tvsd --seeds 42 43 44 --gpus 0 1
 Each stage is also a command of its own: `bha pretrain`, `bha train-retrieval`, `bha evaluate-retrieval`, `bha train-semantic`, `bha train-spatial`, `bha reconstruct` and `bha evaluate-reconstruction`.
 
 Results for every setting are in the [paper](https://arxiv.org/abs/2611.36444) and the [technical report](https://ncclab-sustech.github.io/BHA-project-page/report.html); the [demo](https://huggingface.co/spaces/LidongYang/BHA) shows them image by image.
+
+## 📏 Evaluation
+
+**The test set is used only to report results: splits, checkpoint selection and the CSLS setting are decided on validation data, and every number is a mean over three training seeds.**
+
+| # | Step | Setting |
+|:--:|:--|:--|
+| 1 | Keep the test images out of training | THINGS&#8209;EEG2: 200 unseen concepts · THINGS&#8209;MEG, TVSD: test concepts removed · NSD: shared 1,000 images removed for every subject |
+| 2 | Hold out a validation set | `validation_ratio=0.1`, one split for every seed (`validation_split_seed=42`) |
+| 3 | Select checkpoints on validation | Stage&nbsp;1: lowest loss · Stage&nbsp;2: highest Raw Top&#8209;1 |
+| 4 | Test the selected checkpoint once | queries average all test repetitions |
+| 5 | Average three seeds | 42, 43, 44; subjects averaged within a seed first |
+
+Raw scores each query on its own and is the primary score. CSLS (k&nbsp;=&nbsp;2, chosen on validation) uses the other test queries as references, so it is transductive and reported separately. Details: [protocol notes](docs/reproduction.md#9-protocol-notes).
+
+Open-source baselines rerun with their official code on our split under the same protocol and the same CSLS code (THINGS&#8209;EEG2, within-subject Top&#8209;1, appendix of the [paper](https://arxiv.org/abs/2611.36444)). Inductive CSLS takes its references from validation images only:
+
+<p align="center">
+  <img src="assets/table_eval.webp" alt="THINGS-EEG2 within-subject Top-1 (%) with every method rerun on the BHA split, checkpoints selected on validation, means over ten subjects and three seeds. Raw / CSLS / inductive CSLS: NICE 27.5 / 38.6 / 32.9; ATM-S 28.7 / 40.7 / 36.1; UBP 46.4 / 57.1 / 49.8; MBP 75.7 / 86.3 / 78.5; DMSA 78.9 / 91.2 / 82.0; BHA 86.5 / 93.9 / 88.6" width="80%">
+</p>
+
+> [!NOTE]
+> Numbers published by other methods do not all follow this protocol, so they can differ from this table.
 
 ## 📚 Documentation
 
