@@ -141,15 +141,15 @@ Results for every setting are in the [paper](https://arxiv.org/abs/2611.36444) a
 
 ## 📏 Evaluation
 
-**The test set is used only to report results: splits, checkpoint selection and the CSLS setting are decided on validation data, and every number is a mean over three training seeds.**
+**Test data is used only for the final report. Everything else is decided on validation data.**
 
 | # | Step | Setting |
 |:--:|:--|:--|
-| 1 | Keep the test images out of training | THINGS&#8209;EEG2: 200 unseen concepts · THINGS&#8209;MEG, TVSD: test concepts removed · NSD: shared 1,000 images removed for every subject |
-| 2 | Hold out a validation set | `validation_ratio=0.1`, one split for every seed (`validation_split_seed=42`) |
+| 1 | Split off the test set | **THINGS&#8209;EEG2, THINGS&#8209;MEG, TVSD:** no test concept in training<br>**NSD:** the shared 1,000 images, unseen in training by any subject |
+| 2 | Hold out validation data | 10% of the training images, the same split for every seed |
 | 3 | Select checkpoints on validation | Stage&nbsp;1: lowest loss · Stage&nbsp;2: highest Raw Top&#8209;1 |
-| 4 | Test the selected checkpoint once | queries average all test repetitions |
-| 5 | Average three seeds | 42, 43, 44; subjects averaged within a seed first |
+| 4 | Test once | each query averages all repetitions of its test image |
+| 5 | Average three seeds | seeds 42, 43, 44; subjects averaged within each seed |
 
 Raw scores each query on its own and is the primary score. CSLS (k&nbsp;=&nbsp;2, chosen on validation) uses the other test queries as references, so it is transductive and reported separately. Details: [protocol notes](docs/reproduction.md#9-protocol-notes).
 
