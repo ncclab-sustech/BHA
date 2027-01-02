@@ -39,6 +39,7 @@ Beyond Hierarchical Alignment:<br>Distilling Teacher Diversity for Brain Visual 
 
 ## 📰 News
 
+- **2027-01-02** · 🧠 Check out our follow-up work **[NeuroPlato](https://github.com/NeuroPlato/NeuroPlato)** (*A foundation model of visual brain activity across modalities and species*). One neural backbone, pretrained on 16 datasets with seven recording modalities in humans, macaques and mice, for visual decoding, neural encoding and signal conversion. [Paper](https://arxiv.org/abs/2612.24909) · [Project page](https://neuroplato.github.io) · [Weights](https://huggingface.co/NeuroPlato) · [Code](https://github.com/NeuroPlato/NeuroPlato)
 - **2026-12-17** · 🚀 The code and the [pretrained checkpoints](https://huggingface.co/LidongYang/BHA) are released.
 - **2026-12-17** · 🎉 BHA is accepted to **ICLR 2027**.
 - **2026-11-30** · 🤗 The [interactive demo](https://huggingface.co/spaces/LidongYang/BHA) is live: pick a held-out test image and see what BHA retrieves and reconstructs from EEG, MEG, fMRI and MUA.
@@ -193,7 +194,17 @@ tests/             unit tests
 
 ## 📝 Citation
 
-If BHA is useful for your research, please cite the paper and consider giving the repository a ⭐.
+If BHA is useful for your research, please cite the BHA paper and consider giving the repository a ⭐. If your work also uses or builds on one of our other papers, please cite that one as well:
+
+| If you use or build on | Please cite |
+|:--|:--|
+| Several vision models as teachers of one brain encoder, or the code, checkpoints or results of this repository | **BHA** · ICLR 2027 · [paper](https://arxiv.org/abs/2611.36444) |
+| The EEG encoder ATM-S, or its two-stage EEG-to-image pipeline | **ATM** · NeurIPS 2024 · [paper](https://arxiv.org/abs/2403.07721) · [code](https://github.com/dongyangli-del/EEG_Image_decode) |
+| Multimodal alignment: one embedding space for EEG, MEG and fMRI | **BrainFLORA** · ACM MM 2025 · [paper](https://arxiv.org/abs/2507.09747) · [code](https://github.com/ncclab-sustech/BrainFLORA) |
+| Closed-loop stimulation: images optimized with EEG feedback | **MindPilot** · ICLR 2026 · [paper](https://arxiv.org/abs/2602.10552) · [code](https://github.com/ncclab-sustech/MindPilot) |
+| A pretrained foundation model across recording modalities and species, for decoding, neural encoding or signal conversion | **NeuroPlato** · arXiv 2026 · [paper](https://arxiv.org/abs/2612.24909) · [code](https://github.com/NeuroPlato/NeuroPlato) |
+
+**BHA**
 
 ```bibtex
 @inproceedings{li2027bha,
@@ -240,6 +251,20 @@ BHA builds on our earlier work:
   volume    = {37},
   pages     = {102822--102864},
   year      = {2024}
+}
+```
+
+Our follow-up work NeuroPlato:
+
+```bibtex
+@article{neuroplato,
+  title     = {A foundation model of visual brain activity across modalities
+               and species},
+  author    = {Dongyang Li and Fan Ye and Zimo Zhangren and Ying Zhou and
+               Liyuan Wang and Xiaoxuan Jia},
+  journal   = {arXiv preprint arXiv:2612.24909},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2612.24909}
 }
 ```
 
