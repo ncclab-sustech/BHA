@@ -157,7 +157,7 @@ Raw scores each query on its own and is the primary score. CSLS (k&nbsp;=&nbsp;2
 Open-source baselines rerun with their official code on our split under the same protocol and the same CSLS code (THINGS&#8209;EEG2, within-subject Top&#8209;1, appendix of the [paper](https://arxiv.org/abs/2611.36444)). Inductive CSLS takes its references from validation images only:
 
 <p align="center">
-  <img src="assets/table_eval.webp" alt="THINGS-EEG2 within-subject Top-1 (%) with every method rerun on the BHA split, checkpoints selected on validation, means over ten subjects and three seeds. Raw / CSLS / inductive CSLS: NICE 27.5 / 38.6 / 32.9; ATM-S 28.7 / 40.7 / 36.1; UBP 46.4 / 57.1 / 49.8; MBP 75.7 / 86.3 / 78.5; DMSA 78.9 / 91.2 / 82.0; BHA 86.5 / 93.9 / 88.6" width="80%">
+  <img src="assets/table_eval.webp" alt="THINGS-EEG2 within-subject Top-1 (%) with every method rerun on the BHA split, checkpoints selected on validation, means over ten subjects and three seeds. Raw / CSLS / inductive CSLS: NICE 27.5 / 38.6 / 32.9; ATM 28.7 / 40.7 / 36.1; UBP 46.4 / 57.1 / 49.8; MBP 75.7 / 86.3 / 78.5; DMSA 78.9 / 91.2 / 82.0; BHA 86.5 / 93.9 / 88.6" width="80%">
 </p>
 
 > [!NOTE]
