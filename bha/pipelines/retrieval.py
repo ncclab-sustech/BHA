@@ -38,7 +38,11 @@ from bha.pipelines.datasets import DATASETS, TEACHERS, get_dataset
 
 PRETRAIN = 'bha.training.pretrain'
 TRAINER = 'bha.training.retrieval.trainer'
-READOUT = 'sensor_atms_canonical'
+# BrainViT encoder readout, two rows of the paper's readout search: `temporal-spatial`
+# ("Temporal + spatial conv", Modules 4 + 5; default, released checkpoints) and
+# `spatial` ("Spatial conv", Module 5 alone).
+READOUTS = {'temporal-spatial': 'sensor_atms_canonical', 'spatial': 'sensor_atms_spatial_only'}
+READOUT = READOUTS['temporal-spatial']
 POSITION = 'learned_id_plus_montage_rope_2d'
 TEMPORAL = 'dct_init'
 STAGES = {'two-stage': ('stage1', 'stage2', 'evaluate'),
@@ -83,7 +87,7 @@ def stage1_command(spec, paths, protocol, subject, seed, stage_dir, profile, smo
         '--cascade_bridge_guidance_scale', '0.0', '--dino_weight', '0.0', '--dino_mid_weight', '0.0',
         '--dino_dim', 1024, '--dino_mid_depth', '0.75', '--enc_dino_weight', '0.0',
         '--eeg_time_window', 0, spec.time_window or spec.samples,
-        '--brainvit_k', 16, '--brainvit_readout', READOUT,
+        '--brainvit_k', 16, '--brainvit_readout', (options or {}).get('readout') or READOUT,
         '--brainvit_electrode_position_encoding', spec.position,
         '--brainvit_temporal_position_encoding', TEMPORAL,
         '--brainvit_transformer_layers', 1, '--brainvit_model_dim', 250, '--brainvit_ff_dim', 0,
@@ -157,7 +161,7 @@ def readout_arguments(spec, paths, protocol, subject, seed, projector, workers, 
         '--visual-adapters', '--adapt-openclip', '--visual-adapter-rank', 512,
         '--visual-adapter-gamma-init', '0.1', '--alignment-fused-loss',
         '--num-queries', 16, '--transformer-layers', 1,
-        '--electrode-position-encoding', spec.position, '--brainvit-readout', READOUT,
+        '--electrode-position-encoding', spec.position, '--brainvit-readout', options.get('readout') or READOUT,
         '--temporal-position-encoding', TEMPORAL,
         '--batch-size', 1024, '--eval-batch-size', 512, '--workers', workers,
         '--lr', '3e-4', '--weight-decay', '1e-4',
@@ -194,11 +198,12 @@ GROUP_MOE = ['--grouped-soft-experts', '--grouped-num-experts', 4, '--grouped-ex
              '--router-temperature-epochs', 40, '--lambda-group-balance', '0.01']
 
 
-def joint_stage2_command(spec, paths, protocol, subject, seed, checkpoint, projector, stage_dir, profile, smoke):
+def joint_stage2_command(spec, paths, protocol, subject, seed, checkpoint, projector, stage_dir, profile, smoke,
+                         options=None):
     """Stage 2 of the two-stage recipe: joint h-input Group MoE on the frozen backbone."""
     stage = profile['training']['stage2']
     command = module_command(
-        TRAINER, *readout_arguments(spec, paths, protocol, subject, seed, projector, 0 if smoke else 4),
+        TRAINER, *readout_arguments(spec, paths, protocol, subject, seed, projector, 0 if smoke else 4, options),
         '--output-dir', stage_dir, '--init-checkpoint', checkpoint,
         '--epochs', 2 if smoke else stage['epochs'], '--patience', 2 if smoke else stage['patience'],
         *GROUP_MOE, '--grouped-h-input', '--grouped-shared-expert', '--grouped-residual-gate-init', 1,
@@ -227,7 +232,8 @@ def three_stage_command(spec, paths, protocol, subject, seed, checkpoint, projec
     return command
 
 
-def stage1_evaluation_command(spec, paths, subject, seed, checkpoint, projector, output, csls_k):
+def stage1_evaluation_command(spec, paths, subject, seed, checkpoint, projector, output, csls_k,
+                              readout=READOUT):
     """Test retrieval of the Stage-1 BrainViT against the fused target (feature tensors saved)."""
     command = module_command(
         'bha.evaluation.retrieval.metrics', '--dataset', spec.name, '--modality', spec.modality,
@@ -237,7 +243,7 @@ def stage1_evaluation_command(spec, paths, subject, seed, checkpoint, projector,
         '--model_arch', 'brainvit', '--bottleneck_dim', 1024, '--batch_size', 512, '--gpu', 'cuda:0',
         '--seed', seed, '--eval_embed_avg', 1, '--eval_aug_noise_std', 0, '--eval_group_size', 0,
         '--csls_k', csls_k, '--eeg_time_window', 0, spec.time_window or spec.samples,
-        '--save_feature_tensors', '--brainvit_k', 16, '--brainvit_readout', READOUT,
+        '--save_feature_tensors', '--brainvit_k', 16, '--brainvit_readout', readout,
         '--brainvit_electrode_position_encoding', spec.position,
         '--brainvit_temporal_position_encoding', TEMPORAL,
         '--brainvit_transformer_layers', 1, '--brainvit_model_dim', 250, '--brainvit_ff_dim', 0,
@@ -252,14 +258,14 @@ def stage1_evaluation_command(spec, paths, subject, seed, checkpoint, projector,
     return command + ['--cls_dim', '1024', '--patch_proj_path', str(projector)]
 
 
-def loso_stage1_config(spec, paths, subject, seed, checkpoint, projector):
+def loso_stage1_config(spec, paths, subject, seed, checkpoint, projector, readout=READOUT):
     """Description of a Stage-1 model in the format read by the default evaluator."""
     config = dict(
         modality=spec.modality, subject=subject, seed=seed,
         evaluation_protocol='strict_loso', disable_subject_token=True,
         train_subjects=','.join(spec.training_subjects('loso', subject)),
         experts={'openclip': 1024, **{name: dim for name, _, dim, _ in TEACHERS}},
-        num_queries=16, transformer_layers=1, brainvit_readout=READOUT,
+        num_queries=16, transformer_layers=1, brainvit_readout=readout,
         electrode_position_encoding=spec.position, temporal_position_encoding=TEMPORAL,
         shared_fusion_arch='sum', shared_fusion_hidden_dim=1024,
         shared_fusion_proj_depth=1, shared_fusion_refine_depth=1,
@@ -289,6 +295,8 @@ def run_cell(job, gpu, args, spec, profile):
     options = {name: getattr(args, name, None) for name in (
         'train_subjects', 'eval_subjects', 'init_stage1', 'init_projector', 'init_anchor',
         'init_grouped', 'fixed_epochs', 'absorb_validation', 'smoke_image_stride')}
+    readout = READOUTS[getattr(args, 'readout', None) or 'temporal-spatial']
+    options['readout'] = readout
     ported = 'bha.evaluation.audits.ported'
     # An explicit data root also overrides the paths recorded in checkpoints.
     located = ['--data-root', args.data_root] if args.data_root else []
@@ -328,7 +336,8 @@ def run_cell(job, gpu, args, spec, profile):
             (stage1 / 'projector_path.txt').write_text(f'{projector}\n')
         if not spec.switch:
             steps.run('stage1_audit', module_command(
-                audit, 'stage1', '--stage-dir', stage1, '--output', stage1 / 'readout_audit.json'))
+                audit, 'stage1', '--stage-dir', stage1, '--readout', readout,
+                '--output', stage1 / 'readout_audit.json'))
     if args.dry_run:
         checkpoint, projector = stage1 / 'models/<run>/best.pth', stage1 / 'models/<run>/patch_proj.pth'
     else:
@@ -345,7 +354,8 @@ def run_cell(job, gpu, args, spec, profile):
         stage2 = cell / 'stage2'
         if 'stage2' in selected:
             steps.run('stage2', joint_stage2_command(
-                spec, paths, protocol, subject, seed, checkpoint, projector, stage2, profile, args.smoke))
+                spec, paths, protocol, subject, seed, checkpoint, projector, stage2, profile, args.smoke,
+                options))
             steps.run('stage2_audit', module_command('bha.evaluation.audits.joint_heads', stage2))
             if not args.dry_run:
                 assert json.loads((stage2 / 'split_audit.json').read_text())['status'] == 'passed'
@@ -358,7 +368,7 @@ def run_cell(job, gpu, args, spec, profile):
                 source = cell / 'stage1_evaluation_config'
                 if not args.dry_run:
                     save_json(source / 'config.json',
-                              loso_stage1_config(spec, paths, subject, seed, checkpoint, projector))
+                              loso_stage1_config(spec, paths, subject, seed, checkpoint, projector, readout))
             steps.run('evaluate', module_command(
                 'bha.evaluation.retrieval.default', '--stage-dir', source, '--output', evaluation, *located))
     else:
@@ -392,11 +402,12 @@ def run_cell(job, gpu, args, spec, profile):
             if spec.switch:
                 steps.run('architecture_audit', module_command(
                     ported, 'config', '--dataset', spec.name, '--anchor', anchor, '--grouped', grouped,
-                    '--data-root', paths.data, '--subject', subject,
+                    '--data-root', paths.data, '--subject', subject, '--readout', readout,
                     '--output', cell / 'three_stage/architecture_audit.json'))
             else:
                 steps.run('architecture_audit', module_command(
                     audit, 'three-stage', *identity, '--anchor', anchor, '--grouped', grouped,
+                    '--readout', readout,
                     '--output', cell / 'three_stage/architecture_audit.json'))
         if 'evaluate' in selected and spec.name == 'nsd':
             # 300-way (30 draws) and 1000-way image / brain retrieval per evaluated subject.
@@ -404,14 +415,14 @@ def run_cell(job, gpu, args, spec, profile):
                 'bha.evaluation.retrieval.nsd', '--run-root', cell, '--data', paths.data,
                 '--features', paths.openclip.parent.parent,
                 '--subjects', ','.join(options['eval_subjects'] or spec.eval_subjects),
-                '--output-dir', cell / 'three_stage/evaluation'))
+                '--brainvit-readout', readout, '--output-dir', cell / 'three_stage/evaluation'))
         elif 'evaluate' in selected and spec.name == 'tvsd':
             # Stage-1 (fused target) test retrieval; the anchor / grouped test metrics are
             # written by the trainer (metrics_best_raw_top1.json).
             for label, csls_k in (('raw', 0), ('csls10', 10)):
                 steps.run(f'stage1_evaluate_{label}', stage1_evaluation_command(
                     spec, paths, subject, seed, checkpoint, projector,
-                    cell / 'three_stage/evaluation/stage1' / label, csls_k))
+                    cell / 'three_stage/evaluation/stage1' / label, csls_k, readout))
             # Replay of the grouped checkpoint (gated readout; raw and CSLS Top-1/Top-5).
             steps.run('three_stage_evaluate', module_command(
                 'bha.evaluation.retrieval.default', '--stage-dir', grouped,
@@ -456,6 +467,10 @@ def build_parser():
                        help='Subjects (comma list or "all") whose validation images join training.')
     joint.add_argument('--smoke-image-stride', type=int, default=0,
                        help='With --smoke: keep every k-th image in Stage 1.')
+    parser.add_argument('--readout', choices=sorted(READOUTS), default='temporal-spatial',
+                        help='BrainViT readout from the paper\'s readout search: temporal-spatial '
+                             '("Temporal + spatial conv", default) or spatial ("Spatial conv"). '
+                             'Without --output-root, a non-default readout writes to runs/retrieval/<dataset>-<readout>.')
     parser.add_argument('--stages', nargs='+', default=None,
                         help='Subset of the recipe stages; default: all (LOSO two-stage: stage1 evaluate).')
     parser.add_argument('--gpus', type=int, nargs='+', default=[0],
@@ -493,6 +508,8 @@ def main(argv=None):
     default_variant = not spec.variants or spec.variants[0] == get_dataset(args.dataset).variants[0]
     output_root = args.output_root or RUNS_ROOT / 'retrieval' / (
         args.dataset if default_variant else f'{args.dataset}-{spec.variants[0]}')
+    if args.readout != 'temporal-spatial' and args.output_root is None:
+        output_root = output_root.with_name(f'{output_root.name}-{args.readout}')
     requested = args.stages
     invalid = [s for s in requested or () if s not in STAGES[args.recipe]]
     if invalid:

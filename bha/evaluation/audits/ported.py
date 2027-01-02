@@ -104,7 +104,7 @@ def config_audit(args) -> dict:
         require(config.get("evaluation_protocol") == protocol, "wrong evaluation protocol")
         require(config.get("input_contract") == {"modality": "meg", "channels": channels,
                                                  "time_samples": samples}, "wrong input contract")
-        require(config.get("brainvit_readout") == "sensor_atms_canonical", "wrong BrainViT readout")
+        require(config.get("brainvit_readout") == args.readout, "wrong BrainViT readout")
         require(config.get("temporal_position_encoding") == "dct_init", "wrong temporal encoding")
         require(config.get("electrode_position_encoding") == "learned_id", "wrong position encoding")
         require(config.get("subject_id_base") == 0, "wrong subject-ID base")
@@ -137,6 +137,8 @@ def main() -> None:
         else:
             p.add_argument("--anchor", type=Path, required=True)
             p.add_argument("--grouped", type=Path, required=True)
+            p.add_argument("--readout", default="sensor_atms_canonical",
+                           help="Expected BrainViT readout (bha.pipelines.retrieval READOUTS).")
     args = parser.parse_args()
     if args.command == "input":
         result = nsd_input(args) if args.dataset == "nsd" else tvsd_input(args)

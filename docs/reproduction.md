@@ -125,6 +125,13 @@ numbers are `raw` and `csls2`, `eeg_to_image_top1/top5` (the key name is the sam
 for MEG). `bha summarize retrieval` averages subjects within a seed and then the
 seed means.
 
+**Encoder readout.** `--readout` selects one of two rows of the paper's BrainViT
+readout search (Appendix, "BrainViT readout search on THINGS-EEG2"):
+`temporal-spatial` (default) is "Temporal + spatial conv", the Module 4 + Module 5
+readout used for every other result in the paper and for the released checkpoints;
+`spatial` is "Spatial conv", Module 5 alone. Without `--output-root`, a `spatial`
+run writes to `runs/retrieval/<dataset>-spatial`.
+
 ## 5. Reconstruction
 
 The adapters are trained on the frozen BrainViT trunk. The trainers load it from a

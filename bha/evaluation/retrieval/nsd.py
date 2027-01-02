@@ -71,7 +71,8 @@ def metrics(score: torch.Tensor, draws: list[np.ndarray]) -> dict[str, float]:
 
 
 @torch.no_grad()
-def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[str], device: str):
+def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[str], device: str,
+                  readout: str = "sensor_atms_canonical"):
     from bha.data import nsd as nsd_mode
     from bha.models.encoders.atms import build_fusion_projector
     from bha.models.encoders.brain_vit import BrainViT
@@ -87,7 +88,7 @@ def stage1_scores(stage1_dir: Path, data: Path, features: Path, subjects: list[s
     proj = ckpt.with_name("patch_proj.pth")
     brain = BrainViT(num_channels=271, sequence_length=201, num_subjects=10, num_latents=1024,
                      num_queries=16, transformer_layers=1, electrode_position_encoding="learned_id",
-                     readout_type="sensor_atms_canonical", temporal_position_encoding="dct_init",
+                     readout_type=readout, temporal_position_encoding="dct_init",
                      train_visual_probability=0.0)
     brain.load_state_dict(load_checkpoint(ckpt, map_location="cpu", weights_only=False), strict=True)
     brain.set_subject_conditioning_enabled(False)
@@ -182,6 +183,8 @@ def main() -> None:
     p.add_argument("--stage1-dir", type=Path, default=None, help="Default: <run root>/stage1.")
     p.add_argument("--anchor-dir", type=Path, default=None, help="Default: <run root>/three_stage/anchor.")
     p.add_argument("--grouped-dir", type=Path, default=None, help="Default: <run root>/three_stage/grouped.")
+    p.add_argument("--brainvit-readout", default="sensor_atms_canonical",
+                   help="BrainViT readout of the Stage-1 checkpoint (bha.pipelines.retrieval READOUTS).")
     args = p.parse_args()
     from bha.pipelines.datasets import get_dataset
     spec = get_dataset("nsd").variant(args.variant)
@@ -203,7 +206,7 @@ def main() -> None:
     readout_dirs = (("anchor", args.anchor_dir or args.run_root / "three_stage/anchor"),
                     ("grouped", args.grouped_dir or args.run_root / "three_stage/grouped"))
     scores: dict[str, dict[str, torch.Tensor]] = {"stage1_fused": stage1_scores(
-        stage1_dir, args.data, args.features, subjects, args.device)}
+        stage1_dir, args.data, args.features, subjects, args.device, args.brainvit_readout)}
     for stage, folder in readout_dirs:
         if not folder.is_dir():
             print(f"[{stage}] rows left out: {folder} does not exist", flush=True)

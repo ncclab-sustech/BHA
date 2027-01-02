@@ -59,7 +59,7 @@ def stage1_audit(args):
             'Stage-1 checkpoint has no canonical sensor readout')
     require(not any(name.startswith('enc_eeg.0.latents') for name in keys),
             'Stage-1 checkpoint still contains the query resampler')
-    return dict(status='passed', checkpoint=str(checkpoint), readout='sensor_atms_canonical',
+    return dict(status='passed', checkpoint=str(checkpoint), readout=args.readout,
                 query_resampler_bypassed=True)
 
 
@@ -67,7 +67,7 @@ def three_stage_audit(args):
     anchor = json.loads((args.anchor / 'config.json').read_text())
     grouped = json.loads((args.grouped / 'config.json').read_text())
     for config in (anchor, grouped):
-        require(config['brainvit_readout'] == 'sensor_atms_canonical', 'wrong BrainViT readout')
+        require(config['brainvit_readout'] == args.readout, 'wrong BrainViT readout')
         require(config['temporal_position_encoding'] == 'dct_init', 'wrong temporal encoding')
         require(config['electrode_position_encoding'] == 'learned_id_plus_montage_rope_2d', 'wrong spatial encoding')
         require(config.get('modality', 'eeg') == args.modality, 'wrong modality')
@@ -98,6 +98,9 @@ def main():
         command.add_argument('--modality', choices=('eeg', 'meg'), required=True)
         command.add_argument('--protocol', choices=('within', 'loso'), required=True)
         command.add_argument('--subject', required=True)
+    for command in (stage1, three):
+        command.add_argument('--readout', default='sensor_atms_canonical',
+                             help='Expected BrainViT readout (bha.pipelines.retrieval READOUTS).')
     for command in (data, stage1, three):
         command.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()

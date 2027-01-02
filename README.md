@@ -109,7 +109,7 @@ bha summarize reconstruction --root $BHA_OUTPUT_ROOT/runs/reconstruction/things-
 ```
 
 > [!TIP]
-> Add `--dry-run` to print every command a launcher would run, `--smoke` for a short end-to-end check, and `--subjects sub-01` to run one subject. `bha paths` prints where data, weights and outputs are read from; the four `BHA_*_ROOT` variables in the [reproduction guide](docs/reproduction.md#1-installation) change them.
+> Add `--dry-run` to print every command a launcher would run, `--smoke` for a short end-to-end check, and `--subjects sub-01` to run one subject. `--readout spatial` selects the "Spatial conv" BrainViT readout of the paper's readout search instead of the default ([details](docs/reproduction.md#4-retrieval)). `bha paths` prints where data, weights and outputs are read from; the four `BHA_*_ROOT` variables in the [reproduction guide](docs/reproduction.md#1-installation) change them.
 
 ## 🧪 Experiments
 
